@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import com.example.mpaz_pro_app_movil.ui.theme.VerdePrincipal
 
@@ -41,6 +43,7 @@ import com.example.mpaz_pro_app_movil.ui.theme.VerdePrincipal
 // teclado      : tipo de teclado (texto normal o numérico)
 // esFecha      : si es true, solo acepta números y pone las "/" solas
 //                (se activa solo en los campos cuya etiqueta empieza con "Fecha")
+// esClave      : NUEVO. Si es true, muestra puntos en vez de letras (contraseñas)
 @Composable
 fun CampoValidado(
     valor: String,
@@ -54,7 +57,8 @@ fun CampoValidado(
     unaLinea: Boolean = true,
     lineasMinimas: Int = 1,
     teclado: KeyboardType = KeyboardType.Text,
-    esFecha: Boolean = etiqueta.startsWith("Fecha")
+    esFecha: Boolean = etiqueta.startsWith("Fecha"),
+    esClave: Boolean = false
 ) {
     // Si hay error se muestra el error; si no, la ayuda (si existe).
     val textoApoyo = error ?: ayuda
@@ -109,8 +113,18 @@ fun CampoValidado(
         singleLine = unaLinea,
         minLines = lineasMinimas,
         keyboardOptions = KeyboardOptions(
-            keyboardType = if (esFecha) KeyboardType.Number else teclado
+            keyboardType = when {
+                esFecha -> KeyboardType.Number
+                esClave -> KeyboardType.Password
+                else -> teclado
+            }
         ),
+        // Las contraseñas se ven como puntos.
+        visualTransformation = if (esClave) {
+            PasswordVisualTransformation()
+        } else {
+            VisualTransformation.None
+        },
         supportingText = {
             // AnimatedContent: el texto de abajo se funde con el nuevo
             // cuando cambia (de ayuda a error, o al revés).

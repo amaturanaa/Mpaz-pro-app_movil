@@ -57,9 +57,15 @@ private val TamanoLogo = 120.dp
 // abre la pantalla que corresponde.
 // onIngresar es una función que recibe al usuario
 // autenticado y se lo comunica a MainActivity.
+// NUEVO: onCrearCuenta y onOlvideClave abren el registro y la
+// recuperación de contraseña (MainActivity decide qué pantalla mostrar).
 
 @Composable
-fun LoginScreen(onIngresar: (UsuarioDemo) -> Unit) {
+fun LoginScreen(
+    onIngresar: (UsuarioDemo) -> Unit,
+    onCrearCuenta: () -> Unit = {},
+    onOlvideClave: () -> Unit = {}
+) {
 
     // Estos campos se actualizan al escribir en el formulario.
     var usuario by remember { mutableStateOf("") }
@@ -300,6 +306,19 @@ fun LoginScreen(onIngresar: (UsuarioDemo) -> Unit) {
                         } else {
                             Text("🚀 Iniciar sesión")
                         }
+                    }
+                }
+
+                // NUEVO: enlaces a recuperar contraseña y crear cuenta.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    TextButton(onClick = onOlvideClave) {
+                        Text("¿Olvidaste tu contraseña?", color = GranateOscuro)
+                    }
+                    TextButton(onClick = onCrearCuenta) {
+                        Text("Crear cuenta", color = GranateOscuro, fontWeight = FontWeight.Bold)
                     }
                 }
             }
