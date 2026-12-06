@@ -18,6 +18,12 @@ import retrofit2.http.Query
 data class LoginRequest(val email: String, val password: String)
 data class LoginRespuesta(val status: String?, val token: String?)
 
+// ---- NUEVO: registro y recuperar contraseña (auth-service) ----
+data class RegistroRequest(val email: String, val password: String, val nombre: String)
+data class RecuperarRequest(val email: String)
+data class MensajeRespuesta(val message: String?)
+data class RecuperarRespuesta(val message: String?, val claveTemporal: String?)
+
 // ---- Lo que devuelve contenidos-service ----
 data class AsignaturaApi(
     val id: Long?,
@@ -93,6 +99,13 @@ interface ApiMpaz {
 
     @POST("auth/login")
     suspend fun login(@Body datos: LoginRequest): LoginRespuesta
+
+    // NUEVO: crear cuenta y recuperar contraseña (rutas públicas, sin token).
+    @POST("auth/register")
+    suspend fun registrar(@Body datos: RegistroRequest): MensajeRespuesta
+
+    @POST("auth/recuperar")
+    suspend fun recuperarClave(@Body datos: RecuperarRequest): RecuperarRespuesta
 
     @GET("asignaturas")
     suspend fun asignaturas(): List<AsignaturaApi>
