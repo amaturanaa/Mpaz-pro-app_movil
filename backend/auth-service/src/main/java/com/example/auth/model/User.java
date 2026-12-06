@@ -22,4 +22,9 @@ public class User {
 
     @Column(nullable = false)
     private String role;
+
+    // nombre visible en "Mi perfil".
+    // Puede quedar vacío en las cuentas antiguas; ddl-auto=update agrega la columna sola.
+    @Column(length = 60)
+    private String nombre;
 }
