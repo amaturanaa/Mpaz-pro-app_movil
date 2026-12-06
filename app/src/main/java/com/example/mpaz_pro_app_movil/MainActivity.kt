@@ -14,6 +14,8 @@ import com.example.mpaz_pro_app_movil.auth.UsuarioDemo
 // NUEVO: transiciones compartidas de la app.
 import com.example.mpaz_pro_app_movil.components.Transiciones
 import com.example.mpaz_pro_app_movil.screens.login.LoginScreen
+import com.example.mpaz_pro_app_movil.screens.cuenta.RecuperarScreen
+import com.example.mpaz_pro_app_movil.screens.cuenta.RegistroScreen
 import com.example.mpaz_pro_app_movil.screens.docente.DocenteScreen
 import com.example.mpaz_pro_app_movil.screens.estudiante.EstudianteScreen
 import com.example.mpaz_pro_app_movil.screens.utp.UtpScreen
@@ -38,6 +40,10 @@ class MainActivity : ComponentActivity() {
 }
 
 
+// NUEVO: pantallas que se pueden ver SIN haber iniciado sesión.
+enum class PantallaInicio { LOGIN, REGISTRO, RECUPERAR }
+
+
 // CONTROLADOR DE ACCESO A LAS TRES VISTAS
 @Composable
 fun AplicacionMPAZ() {
@@ -53,9 +59,17 @@ fun AplicacionMPAZ() {
         mutableStateOf<UsuarioDemo?>(null)
     }
 
-    // =============================================
-    // NUEVO: TRANSICIÓN ANIMADA LOGIN <-> PANEL
-    // =============================================
+    // NUEVO: sin sesión -> login, registro o recuperar contraseña.
+    var pantallaInicio by rememberSaveable { mutableStateOf(PantallaInicio.LOGIN) }
+
+    // Al cerrar sesión se vuelve al login.
+    fun cerrarSesion() {
+        usuarioActivo = null
+        pantallaInicio = PantallaInicio.LOGIN
+    }
+
+
+    // TRANSICIÓN ANIMADA LOGIN <-> PANEL
     // AnimatedContent observa usuarioActivo. Cada vez que cambia
     // (alguien inicia o cierra sesión), dibuja la pantalla nueva
     // con una animación mientras la anterior se va.
@@ -85,10 +99,31 @@ fun AplicacionMPAZ() {
 
         if (usuarioSesion == null) {
 
-            // Sin sesión: solo se muestra el formulario.
-            LoginScreen(onIngresar = { usuarioValidado ->
-                usuarioActivo = usuarioValidado
-            })
+            // Sin sesión: login, registro o recuperar contraseña.
+            // AnimatedContent desliza suavemente de una a otra.
+            AnimatedContent(
+                targetState = pantallaInicio,
+                // Hacia registro o recuperar avanza; de vuelta al login retrocede.
+                transitionSpec = {
+                    if (targetState == PantallaInicio.LOGIN) Transiciones.retroceder()
+                    else Transiciones.avanzar()
+                },
+                label = "pantallaInicio"
+            ) { pantalla ->
+                when (pantalla) {
+                    PantallaInicio.LOGIN -> LoginScreen(
+                        onIngresar = { usuarioValidado -> usuarioActivo = usuarioValidado },
+                        onCrearCuenta = { pantallaInicio = PantallaInicio.REGISTRO },
+                        onOlvideClave = { pantallaInicio = PantallaInicio.RECUPERAR }
+                    )
+                    PantallaInicio.REGISTRO -> RegistroScreen(
+                        onVolver = { pantallaInicio = PantallaInicio.LOGIN }
+                    )
+                    PantallaInicio.RECUPERAR -> RecuperarScreen(
+                        onVolver = { pantallaInicio = PantallaInicio.LOGIN }
+                    )
+                }
+            }
 
         } else {
 
@@ -97,17 +132,17 @@ fun AplicacionMPAZ() {
                 // ALUMNO: conserva la pantalla original
                 // con unidades, las cuatro pruebas y avance.
                 RolUsuario.ALUMNO -> EstudianteScreen(
-                    onCerrarSesion = { usuarioActivo = null }
+                    onCerrarSesion = { cerrarSesion() }
                 )
 
                 // DOCENTE: panel con unidades publicadas, asignaciones e informes.
                 RolUsuario.DOCENTE -> DocenteScreen(
-                    onCerrarSesion = { usuarioActivo = null }
+                    onCerrarSesion = { cerrarSesion() }
                 )
 
                 // UTP: abre el panel UTP que ya existía.
                 RolUsuario.UTP -> UtpScreen(
-                    onCerrarSesion = { usuarioActivo = null }
+                    onCerrarSesion = { cerrarSesion() }
                 )
             }
         }
