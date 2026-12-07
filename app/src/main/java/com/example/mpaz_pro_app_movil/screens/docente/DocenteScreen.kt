@@ -33,6 +33,7 @@ import com.example.mpaz_pro_app_movil.validacion.Fechas
 import com.example.mpaz_pro_app_movil.viewmodel.DocenteViewModel
 import androidx.compose.animation.AnimatedContent
 import com.example.mpaz_pro_app_movil.components.Transiciones
+import com.example.mpaz_pro_app_movil.components.TituloConSaludo
 
 // Datos de una asignación recién creada, guardados mientras se espera
 // la respuesta de la persona al permiso de notificaciones.
@@ -53,6 +54,8 @@ private data class AvisoAsignacion(
 @Composable
 fun DocenteScreen(
     onCerrarSesion: () -> Unit,
+    onMiPerfil: () -> Unit = {},
+    saludo: String? = null,
     viewModel: DocenteViewModel = viewModel()
 ) {
 
@@ -134,6 +137,14 @@ fun DocenteScreen(
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
+                // Abre la pantalla Mi perfil.
+                NavigationDrawerItem(
+                    label = { Text("👤 Mi perfil") },
+                    selected = false,
+                    onClick = onMiPerfil,
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                )
+
                 NavigationDrawerItem(
                     label = { Text("🚪 Cerrar sesión") },
                     selected = false,
@@ -150,7 +161,10 @@ fun DocenteScreen(
 
             topBar = {
                 TopAppBar(
-                    title = { Text(titulos[pestana]) },
+                    // NUEVO: saludo chico arriba del título.
+                    title = {
+                        TituloConSaludo(saludo = saludo) { Text(titulos[pestana]) }
+                    },
                     actions = {
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
                             Icon(

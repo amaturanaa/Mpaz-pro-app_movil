@@ -8,6 +8,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.mpaz_pro_app_movil.components.Transiciones
+import com.example.mpaz_pro_app_movil.components.TituloConSaludo
 import com.example.mpaz_pro_app_movil.components.MiradaAlMundo
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -53,6 +54,8 @@ fun iconoDeAsignatura(asignatura: String): String = when {
 @Composable
 fun EstudianteScreen(
     onCerrarSesion: () -> Unit,
+    onMiPerfil: () -> Unit = {},
+    saludo: String? = null,
     viewModel: EstudianteViewModel = viewModel()
 ) {
 
@@ -139,6 +142,14 @@ fun EstudianteScreen(
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
+                // Abre la pantalla Mi perfil.
+                NavigationDrawerItem(
+                    label = { Text("👤 Mi perfil") },
+                    selected = false,
+                    onClick = onMiPerfil,
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                )
+
                 // Llama a la función que ya existía para cerrar sesión.
                 NavigationDrawerItem(
                     label = { Text("🚪 Cerrar sesión") },
@@ -159,19 +170,22 @@ fun EstudianteScreen(
             topBar = {
                 TopAppBar(
                     title = {
-                        // NUEVO: Crossfade funde el título viejo con el nuevo
-                        // cada vez que se cambia de pestaña.
-                        Crossfade(
-                            targetState = pestana,
-                            label = "tituloAlumno"
-                        ) { pestanaTitulo ->
-                            Text(
-                                when (pestanaTitulo) {
-                                    0 -> "Mis asignaturas"
-                                    1 -> "Mis pruebas"
-                                    else -> "Mi avance"
-                                }
-                            )
+                        // NUEVO: saludo chico arriba del título.
+                        TituloConSaludo(saludo = saludo) {
+                            // Crossfade funde el título viejo con el nuevo
+                            // cada vez que se cambia de pestaña.
+                            Crossfade(
+                                targetState = pestana,
+                                label = "tituloAlumno"
+                            ) { pestanaTitulo ->
+                                Text(
+                                    when (pestanaTitulo) {
+                                        0 -> "Mis asignaturas"
+                                        1 -> "Mis pruebas"
+                                        else -> "Mi avance"
+                                    }
+                                )
+                            }
                         }
                     },
                     actions = {
