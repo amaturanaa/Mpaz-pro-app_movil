@@ -9,7 +9,7 @@ import com.example.auth.service.HashService;
 
 /**
  * Crea al iniciar el servicio los usuarios de prueba (FICTICIOS) de cada perfil.
- * Si ya existen, no hace nada.
+ * Si ya existen pero no tienen nombre, solo les completa el nombre. No cambia la contraseña.
  */
 @Component
 public class DatosIniciales implements CommandLineRunner {
@@ -24,18 +24,23 @@ public class DatosIniciales implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        crearSiNoExiste("utp@mpaz.cl", "UTP");
-        crearSiNoExiste("docente@mpaz.cl", "DOCENTE");
-        crearSiNoExiste("estudiante@mpaz.cl", "ESTUDIANTE");
+        crearSiNoExiste("utp@mpaz.cl", "UTP", "Jefatura UTP");
+        crearSiNoExiste("docente@mpaz.cl", "DOCENTE", "Docente 2.º B");
+        crearSiNoExiste("estudiante@mpaz.cl", "ESTUDIANTE", "Juan Pérez");
     }
 
-    private void crearSiNoExiste(String email, String rol) {
-        if (userRepository.findByEmail(email) == null) {
+    private void crearSiNoExiste(String email, String rol, String nombre) {
+        User existente = userRepository.findByEmail(email);
+        if (existente == null) {
             User user = new User();
             user.setEmail(email);
             user.setPassword(hashService.sha1("123456"));
             user.setRole(rol);
+            user.setNombre(nombre);
             userRepository.save(user);
+        } else if (existente.getNombre() == null || existente.getNombre().isBlank()) {
+            existente.setNombre(nombre);
+            userRepository.save(existente);
         }
     }
 }

@@ -88,6 +88,50 @@ public class UserService {
         return claveTemporal;
     }
 
+    // ---------- MI PERFIL ----------
+    // El correo sale del token (nunca del body), así cada persona
+    // solo puede ver y cambiar su propia cuenta.
+    // 401 si el token no es válido o la cuenta ya no existe.
+    public User perfil(String authorization) {
+        String email = jwtService.getEmailFromToken(authorization);
+        if (email == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                    "Tu sesión no es válida. Vuelve a iniciar sesión.");
+        }
+        User user = userRepository.findByEmail(email);
+        if (user == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                    "Tu sesión no es válida. Vuelve a iniciar sesión.");
+        }
+        return user;
+    }
+
+    // Cambia el nombre y, si viene claveNueva, también la contraseña.
+    //  - nombre: obligatorio (el formulario siempre lo envía).
+    //  - claveNueva vacía o ausente: la contraseña no se toca.
+    //  - claveNueva con texto: exige claveActual correcta (401 si no).
+    // 400 si el nombre o la clave nueva no cumplen las reglas.
+    public User actualizarPerfil(String authorization, String nombre,
+                                 String claveActual, String claveNueva) {
+        User user = perfil(authorization);
+
+        validarNombre(nombre);
+
+        boolean cambiaClave = claveNueva != null && !claveNueva.isEmpty();
+        if (cambiaClave) {
+            if (claveActual == null || claveActual.isEmpty()
+                    || !hashService.sha1(claveActual).equals(user.getPassword())) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                        "La contraseña actual no es correcta.");
+            }
+            validarClave(claveNueva);
+            user.setPassword(hashService.sha1(claveNueva));
+        }
+
+        user.setNombre(nombre.trim());
+        return userRepository.save(user);
+    }
+
     // ---------- Reglas (las mismas que valida la app) ----------
     private String limpiarCorreo(String email) {
         return email == null ? "" : email.trim().toLowerCase();

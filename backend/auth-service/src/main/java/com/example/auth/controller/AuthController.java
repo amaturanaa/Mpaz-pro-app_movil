@@ -12,6 +12,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
+import com.example.auth.dto.PerfilRespuesta;
 
 import com.example.auth.service.UserService;
 
@@ -56,6 +61,28 @@ public class AuthController {
         resp.put("message", "Se generó una contraseña temporal. Cámbiala en Mi perfil.");
         resp.put("claveTemporal", claveTemporal);
         return resp;
+    }
+
+    // GET /auth/perfil  (Authorization: Bearer <token>) -> 200 {email, nombre, role}
+    // Sin token válido -> 401 {message}
+    @GetMapping("/perfil")
+    public PerfilRespuesta perfil(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        return PerfilRespuesta.desdeUsuario(userService.perfil(authorization));
+    }
+
+    // PUT /auth/perfil  (Authorization: Bearer <token>)
+    // body: {nombre, claveActual?, claveNueva?} -> 200 {email, nombre, role}
+    // Clave actual incorrecta -> 401; datos inválidos -> 400
+    @PutMapping("/perfil")
+    public PerfilRespuesta actualizarPerfil(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+            @RequestBody Map<String, String> request) {
+        return PerfilRespuesta.desdeUsuario(userService.actualizarPerfil(
+                authorization,
+                request.get("nombre"),
+                request.get("claveActual"),
+                request.get("claveNueva")));
     }
 
     // Convierte los errores del servicio (400, 404, 409) en {message}
