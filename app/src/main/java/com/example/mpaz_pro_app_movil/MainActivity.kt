@@ -22,6 +22,11 @@ import com.example.mpaz_pro_app_movil.screens.utp.UtpScreen
 import com.example.mpaz_pro_app_movil.ui.theme.MPAZ_PRO_APP_MOVILTheme
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+// NUEVO: Mi perfil.
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.mpaz_pro_app_movil.red.Sesion
+import com.example.mpaz_pro_app_movil.screens.cuenta.PerfilScreen
+import com.example.mpaz_pro_app_movil.viewmodel.CuentaViewModel
 
 
 // ACTIVIDAD PRINCIPAL: PUNTO DE ENTRADA DE LA APP
@@ -62,8 +67,30 @@ fun AplicacionMPAZ() {
     // NUEVO: sin sesión -> login, registro o recuperar contraseña.
     var pantallaInicio by rememberSaveable { mutableStateOf(PantallaInicio.LOGIN) }
 
+    // NUEVO (Mi perfil): un solo CuentaViewModel para toda la app. Guarda la
+    // Cuenta de quien inició sesión; la usan el saludo de los 3 paneles
+    // y la pantalla Mi perfil.
+    val cuentaViewModel: CuentaViewModel = viewModel()
+    val perfil by cuentaViewModel.perfil.collectAsState()
+
+    // true = se está viendo Mi perfil en vez del panel del rol.
+    var viendoPerfil by rememberSaveable { mutableStateOf(false) }
+
+    // Al iniciar sesión se pide la cuenta al backend (GET /auth/perfil).
+    // Si ya se tiene (por ejemplo, después de girar el teléfono), no se repite.
+    LaunchedEffect(usuarioActivo) {
+        if (usuarioActivo != null && perfil.cuenta == null) {
+            cuentaViewModel.cargarPerfil()
+        }
+    }
+
     // Al cerrar sesión se vuelve al login.
+    // NUEVO: también se borra el token y se olvida la cuenta, para que la
+    // próxima persona que ingrese no vea el nombre de la anterior.
     fun cerrarSesion() {
+        Sesion.cerrar()
+        cuentaViewModel.reiniciarPerfil()
+        viendoPerfil = false
         usuarioActivo = null
         pantallaInicio = PantallaInicio.LOGIN
     }
@@ -127,23 +154,54 @@ fun AplicacionMPAZ() {
 
         } else {
 
-            when (usuarioSesion.rol) {
+            // POLIMORFISMO: perfil.cuenta es de tipo Cuenta. Aquí no se
+            // pregunta si es alumno, docente o UTP: cada subclase arma su
+            // propio saludo. null mientras el perfil se carga.
+            val saludo = perfil.cuenta?.saludo()
 
-                // ALUMNO: conserva la pantalla original
-                // con unidades, las cuatro pruebas y avance.
-                RolUsuario.ALUMNO -> EstudianteScreen(
-                    onCerrarSesion = { cerrarSesion() }
-                )
+            // NUEVO: Mi perfil entra desde la derecha y, al volver,
+            // el panel regresa desde la izquierda.
+            AnimatedContent(
+                targetState = viendoPerfil,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = {
+                    if (targetState) Transiciones.avanzar() else Transiciones.retroceder()
+                },
+                label = "miPerfil"
+            ) { enPerfil ->
 
-                // DOCENTE: panel con unidades publicadas, asignaciones e informes.
-                RolUsuario.DOCENTE -> DocenteScreen(
-                    onCerrarSesion = { cerrarSesion() }
-                )
+                if (enPerfil) {
+                    PerfilScreen(
+                        viewModel = cuentaViewModel,
+                        onVolver = { viendoPerfil = false },
+                        onCerrarSesion = { cerrarSesion() }
+                    )
+                } else {
+                    when (usuarioSesion.rol) {
 
-                // UTP: abre el panel UTP que ya existía.
-                RolUsuario.UTP -> UtpScreen(
-                    onCerrarSesion = { cerrarSesion() }
-                )
+                        // ALUMNO: conserva la pantalla original
+                        // con unidades, las cuatro pruebas y avance.
+                        RolUsuario.ALUMNO -> EstudianteScreen(
+                            onCerrarSesion = { cerrarSesion() },
+                            onMiPerfil = { viendoPerfil = true },
+                            saludo = saludo
+                        )
+
+                        // DOCENTE: panel con unidades publicadas, asignaciones e informes.
+                        RolUsuario.DOCENTE -> DocenteScreen(
+                            onCerrarSesion = { cerrarSesion() },
+                            onMiPerfil = { viendoPerfil = true },
+                            saludo = saludo
+                        )
+
+                        // UTP: abre el panel UTP que ya existía.
+                        RolUsuario.UTP -> UtpScreen(
+                            onCerrarSesion = { cerrarSesion() },
+                            onMiPerfil = { viendoPerfil = true },
+                            saludo = saludo
+                        )
+                    }
+                }
             }
         }
     }

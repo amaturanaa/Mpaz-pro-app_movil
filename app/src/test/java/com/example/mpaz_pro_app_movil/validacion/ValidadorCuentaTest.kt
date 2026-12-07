@@ -46,4 +46,23 @@ class ValidadorCuentaTest {
         assertEquals("Repite la contraseña.", ValidadorCuenta.confirmacion("123456", ""))
         assertEquals("Las contraseñas no coinciden.", ValidadorCuenta.confirmacion("123456", "654321"))
     }
+
+
+    // ---------- MI PERFIL ----------
+
+    @Test
+    fun claveActual_esObligatoria() {
+        assertNull(ValidadorCuenta.claveActual("123456"))
+        assertEquals("Escribe tu contraseña actual.", ValidadorCuenta.claveActual(""))
+    }
+
+    @Test
+    fun claveNueva_sigueLasReglasYDebeSerDistintaALaActual() {
+        assertNull(ValidadorCuenta.claveNueva("123456", "abcdef"))
+        assertEquals("La contraseña debe tener al menos 6 caracteres.", ValidadorCuenta.claveNueva("123456", "abc"))
+        assertEquals(
+            "La contraseña nueva debe ser distinta a la actual.",
+            ValidadorCuenta.claveNueva("123456", "123456")
+        )
+    }
 }

@@ -34,6 +34,7 @@ import com.example.mpaz_pro_app_movil.ui.theme.*
 import com.example.mpaz_pro_app_movil.viewmodel.UtpViewModel
 import androidx.compose.animation.AnimatedContent
 import com.example.mpaz_pro_app_movil.components.Transiciones
+import com.example.mpaz_pro_app_movil.components.TituloConSaludo
 
 
 
@@ -59,6 +60,8 @@ private fun VistaUtp.nivel(): Int = when (this) {
 @Composable
 fun UtpScreen(
     onCerrarSesion: () -> Unit,
+    onMiPerfil: () -> Unit = {},
+    saludo: String? = null,
     viewModel: UtpViewModel = viewModel()
 ) {
 
@@ -193,6 +196,14 @@ fun UtpScreen(
 
                             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
+                            // Abre la pantalla Mi perfil.
+                            NavigationDrawerItem(
+                                label = { Text("👤 Mi perfil") },
+                                selected = false,
+                                onClick = onMiPerfil,
+                                modifier = Modifier.padding(horizontal = 12.dp)
+                            )
+
                             NavigationDrawerItem(
                                 label = { Text("🚪 Cerrar sesión") },
                                 selected = false,
@@ -209,8 +220,11 @@ fun UtpScreen(
 
                         topBar = {
                             TopAppBar(
+                                // NUEVO: saludo chico arriba del título.
                                 title = {
-                                    Text(if (pestana == 0) "Unidades" else "Nueva unidad")
+                                    TituloConSaludo(saludo = saludo) {
+                                        Text(if (pestana == 0) "Unidades" else "Nueva unidad")
+                                    }
                                 },
                                 actions = {
                                     IconButton(onClick = { scope.launch { drawerState.open() } }) {

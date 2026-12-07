@@ -1,6 +1,9 @@
 package com.example.mpaz_pro_app_movil.viewmodel
 
+import com.example.mpaz_pro_app_movil.auth.CuentaAlumno
+import com.example.mpaz_pro_app_movil.red.ClaveActualIncorrectaException
 import com.example.mpaz_pro_app_movil.red.RepositorioCuenta
+import com.example.mpaz_pro_app_movil.red.SinSesionException
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -171,5 +174,172 @@ class CuentaViewModelTest {
         assertEquals("El servidor respondió con un error (500).", viewModel.mensajeDeError(errorHttp(500)))
         assertEquals("Tu sesión venció. Vuelve a iniciar sesión.", viewModel.mensajeDeError(errorHttp(401)))
         assertEquals("Ocurrió un error inesperado. Inténtalo de nuevo.", viewModel.mensajeDeError(IllegalStateException()))
+    }
+
+
+    // ---------- MI PERFIL ----------
+
+    private val beto = CuentaAlumno("estudiante@mpaz.cl", "Beto")
+
+    private fun cargarABeto() {
+        coEvery { repositorio.cargarPerfil() } returns beto
+        viewModel.cargarPerfil()
+    }
+
+    @Test
+    fun cargarPerfil_muestraLaCuentaYDejaElNombreParaEditar() {
+        cargarABeto()
+
+        val estado = viewModel.perfil.value
+        assertTrue(estado.cuenta is CuentaAlumno)
+        assertEquals("Beto", estado.nombre)
+        assertFalse(estado.cargando)
+        // Polimorfismo: el ViewModel solo conoce "Cuenta".
+        assertEquals("¡Hola, Beto! Sigue aprendiendo ⭐", estado.cuenta?.saludo())
+    }
+
+    @Test
+    fun cargarPerfil_tokenVencido401_pideVolverAIngresar() {
+        coEvery { repositorio.cargarPerfil() } throws errorHttp(401)
+
+        viewModel.cargarPerfil()
+
+        assertTrue(viewModel.perfil.value.sesionVencida)
+        assertEquals("Tu sesión venció. Vuelve a iniciar sesión.", viewModel.perfil.value.mensajeError)
+    }
+
+    @Test
+    fun cargarPerfil_sinSesion_pideVolverAIngresar() {
+        coEvery { repositorio.cargarPerfil() } throws SinSesionException()
+
+        viewModel.cargarPerfil()
+
+        assertTrue(viewModel.perfil.value.sesionVencida)
+    }
+
+    @Test
+    fun cargarPerfil_sinConexion_noEsSesionVencida() {
+        coEvery { repositorio.cargarPerfil() } throws IOException("sin red")
+
+        viewModel.cargarPerfil()
+
+        assertFalse(viewModel.perfil.value.sesionVencida)
+        assertEquals(
+            "No hay conexión con el servidor. Revisa que el backend esté encendido.",
+            viewModel.perfil.value.mensajeError
+        )
+    }
+
+    @Test
+    fun guardarPerfil_soloNombre_noEnviaContrasenas() {
+        cargarABeto()
+        coEvery { repositorio.guardarPerfil("Beto Pérez", "", "") } returns
+                CuentaAlumno("estudiante@mpaz.cl", "Beto Pérez")
+
+        viewModel.editarPerfil { it.copy(nombre = "Beto Pérez") }
+        viewModel.guardarPerfil()
+
+        val estado = viewModel.perfil.value
+        assertTrue(estado.guardado)
+        assertEquals("Beto Pérez", estado.cuenta?.nombre)
+        coVerify(exactly = 1) { repositorio.guardarPerfil("Beto Pérez", "", "") }
+    }
+
+    @Test
+    fun guardarPerfil_nombreMuyCorto_noLlamaAlServidor() {
+        cargarABeto()
+
+        viewModel.editarPerfil { it.copy(nombre = "Be") }
+        viewModel.guardarPerfil()
+
+        assertEquals("El nombre debe tener al menos 3 caracteres.", viewModel.perfil.value.errorNombre)
+        coVerify(exactly = 0) { repositorio.guardarPerfil(any(), any(), any()) }
+    }
+
+    @Test
+    fun guardarPerfil_cambiarClaveSinLaActual_muestraErrorYNoLlamaAlServidor() {
+        cargarABeto()
+
+        viewModel.editarPerfil {
+            it.copy(cambiarClave = true, claveNueva = "abcdef", confirmacion = "abcdef")
+        }
+        viewModel.guardarPerfil()
+
+        val estado = viewModel.perfil.value
+        assertEquals("Escribe tu contraseña actual.", estado.errorClaveActual)
+        assertNull(estado.errorClaveNueva)
+        assertNull(estado.errorConfirmacion)
+        coVerify(exactly = 0) { repositorio.guardarPerfil(any(), any(), any()) }
+    }
+
+    @Test
+    fun guardarPerfil_claveActualMala401_marcaElCampoClaveActual() {
+        cargarABeto()
+        coEvery { repositorio.guardarPerfil("Beto", "mala12", "abcdef") } throws
+                ClaveActualIncorrectaException("La contraseña actual no es correcta.")
+
+        viewModel.editarPerfil {
+            it.copy(cambiarClave = true, claveActual = "mala12", claveNueva = "abcdef", confirmacion = "abcdef")
+        }
+        viewModel.guardarPerfil()
+
+        val estado = viewModel.perfil.value
+        assertEquals("La contraseña actual no es correcta.", estado.errorClaveActual)
+        assertFalse(estado.guardado)
+        assertFalse(estado.enviando)
+        assertFalse(estado.sesionVencida)
+    }
+
+    @Test
+    fun guardarPerfil_conClaveNuevaCorrecta_vaciaLasContrasenas() {
+        cargarABeto()
+        coEvery { repositorio.guardarPerfil("Beto", "123456", "abcdef") } returns beto
+
+        viewModel.editarPerfil {
+            it.copy(cambiarClave = true, claveActual = "123456", claveNueva = "abcdef", confirmacion = "abcdef")
+        }
+        viewModel.guardarPerfil()
+
+        val estado = viewModel.perfil.value
+        assertTrue(estado.guardado)
+        assertFalse(estado.cambiarClave)
+        assertEquals("", estado.claveActual)
+        assertEquals("", estado.claveNueva)
+        assertEquals("", estado.confirmacion)
+    }
+
+    @Test
+    fun guardarPerfil_sinCambiarClave_ignoraLosCamposDeContrasena() {
+        cargarABeto()
+        coEvery { repositorio.guardarPerfil("Beto", "", "") } returns beto
+
+        // Escribió algo en la clave, pero apagó el switch: no se valida ni se envía.
+        viewModel.editarPerfil { it.copy(cambiarClave = false, claveNueva = "x") }
+        viewModel.guardarPerfil()
+
+        assertTrue(viewModel.perfil.value.guardado)
+        coVerify(exactly = 1) { repositorio.guardarPerfil("Beto", "", "") }
+    }
+
+    @Test
+    fun editarPerfil_borraElErrorDeClaveActual() {
+        cargarABeto()
+        coEvery { repositorio.guardarPerfil(any(), any(), any()) } throws
+                ClaveActualIncorrectaException("La contraseña actual no es correcta.")
+        viewModel.editarPerfil {
+            it.copy(cambiarClave = true, claveActual = "mala12", claveNueva = "abcdef", confirmacion = "abcdef")
+        }
+        viewModel.guardarPerfil()
+
+        viewModel.editarPerfil { it.copy(claveActual = "123456") }
+
+        assertNull(viewModel.perfil.value.errorClaveActual)
+    }
+
+    @Test
+    fun reiniciarPerfil_olvidaLaCuenta() {
+        cargarABeto()
+        viewModel.reiniciarPerfil()
+        assertEquals(EstadoPerfil(), viewModel.perfil.value)
     }
 }
