@@ -7,6 +7,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -23,6 +24,18 @@ data class RegistroRequest(val email: String, val password: String, val nombre: 
 data class RecuperarRequest(val email: String)
 data class MensajeRespuesta(val message: String?)
 data class RecuperarRespuesta(val message: String?, val claveTemporal: String?)
+
+// ---- NUEVO: Mi perfil (auth-service) ----
+// Lo que devuelven GET y PUT /auth/perfil.
+data class PerfilRespuesta(val email: String?, val nombre: String?, val role: String?)
+
+// Lo que se envía en PUT /auth/perfil. Si claveNueva es null, Gson no la
+// envía y el backend no toca la contraseña.
+data class PerfilRequest(
+    val nombre: String,
+    val claveActual: String? = null,
+    val claveNueva: String? = null
+)
 
 // ---- Lo que devuelve contenidos-service ----
 data class AsignaturaApi(
@@ -106,6 +119,17 @@ interface ApiMpaz {
 
     @POST("auth/recuperar")
     suspend fun recuperarClave(@Body datos: RecuperarRequest): RecuperarRespuesta
+
+    // NUEVO: Mi perfil. El interceptor NO agrega el token a /auth/**,
+    // por eso aquí se envía a mano: "Bearer <token>".
+    @GET("auth/perfil")
+    suspend fun perfil(@Header("Authorization") autorizacion: String): PerfilRespuesta
+
+    @PUT("auth/perfil")
+    suspend fun actualizarPerfil(
+        @Header("Authorization") autorizacion: String,
+        @Body datos: PerfilRequest
+    ): PerfilRespuesta
 
     @GET("asignaturas")
     suspend fun asignaturas(): List<AsignaturaApi>

@@ -36,6 +36,15 @@ object ValidadorCuenta {
         }
     }
 
+    // NUEVO (Mi perfil): para cambiar la clave hay que escribir la actual.
+    fun claveActual(valor: String): String? =
+        if (valor.isEmpty()) "Escribe tu contraseña actual." else null
+
+    // NUEVO (Mi perfil): la nueva sigue las reglas de siempre y no puede
+    // ser igual a la actual.
+    fun claveNueva(actual: String, nueva: String): String? =
+        clave(nueva) ?: if (nueva == actual) "La contraseña nueva debe ser distinta a la actual." else null
+
     fun confirmacion(clave: String, confirmacion: String): String? {
         return when {
             confirmacion.isEmpty() -> "Repite la contraseña."
