@@ -476,12 +476,14 @@ private fun MenuDePruebas(
             deEstaAsignatura.forEach { prueba ->
                 val usados = prueba.intentosUsados
                 val maximo = prueba.maxIntentos
+                // Si hoy no se puede rendir, la tarjeta lo dice y no se abre.
+                val motivo = prueba.motivoNoDisponible()
 
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
                         // Al tocar la tarjeta, avisamos qué unidad se eligió.
-                        .clickable { onElegirPrueba(prueba.unidad.id) },
+                        .clickable(enabled = motivo == null) { onElegirPrueba(prueba.unidad.id) },
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = colores.fondo)
                 ) {
@@ -504,14 +506,21 @@ private fun MenuDePruebas(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextoPrincipal
                             )
+                            if (motivo != null) {
+                                Text(
+                                    text = "⏰ $motivo",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextoPrincipal
+                                )
+                            }
                         }
-                        // Óvalo con el color de la asignatura y solo la palabra Abrir.
+                        // Óvalo con el color de la asignatura; gris si no se puede abrir.
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = colores.principal
+                            color = if (motivo == null) colores.principal else Color.Gray
                         ) {
                             Text(
-                                text = "Abrir",
+                                text = if (motivo == null) "Abrir" else "No disponible",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = Color.White,
                                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)

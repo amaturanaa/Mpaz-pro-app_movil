@@ -170,9 +170,16 @@ fun PruebaGenerica(config: ConfiguracionPrueba) {
                 mostrarRevision = false
                 pantalla = 2
             } catch (error: Exception) {
-                errorEnvio = "No se pudo enviar la prueba. Revisa la conexión e inténtalo de nuevo."
-            } finally {
-                enviando = false
+                android.util.Log.e("PruebaGenerica", "no se pudo enviar la prueba", error)
+                // Cada respuesta del servidor tiene su propio mensaje.
+                val codigo = (error as? retrofit2.HttpException)?.code()
+                errorEnvio = when (codigo) {
+                    400 -> "Esta prueba ya no está disponible o cambió. Vuelve a Mis pruebas."
+                    401 -> "Tu sesión venció. Cierra sesión y vuelve a entrar."
+                    409 -> "Ya no tienes intentos disponibles en esta prueba."
+                    null -> "No se pudo enviar la prueba. Revisa la conexión e inténtalo de nuevo."
+                    else -> "El servidor tuvo un problema. Inténtalo de nuevo."
+                }
             }
         }
     }

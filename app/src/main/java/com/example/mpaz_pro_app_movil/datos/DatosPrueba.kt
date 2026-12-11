@@ -2,7 +2,6 @@ package com.example.mpaz_pro_app_movil.datos
 
 import com.example.mpaz_pro_app_movil.datos.model.Asignacion
 import com.example.mpaz_pro_app_movil.datos.model.EstadoUnidad
-import com.example.mpaz_pro_app_movil.datos.model.Estudiante
 import com.example.mpaz_pro_app_movil.datos.model.Pregunta
 import com.example.mpaz_pro_app_movil.datos.model.Unidad
 
@@ -219,10 +218,6 @@ object DatosPrueba {
         )
     )
 
-    val estudiantes = listOf(
-        Estudiante(1, "EST-2B-014", "2° Básico B"),
-        Estudiante(2, "EST-2B-015", "2° Básico B")
-    )
 
     // Unidades 1 a 4 asignadas. La 5 queda libre a propósito.
     val asignaciones = listOf(

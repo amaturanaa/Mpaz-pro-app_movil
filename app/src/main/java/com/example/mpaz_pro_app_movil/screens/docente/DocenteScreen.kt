@@ -277,8 +277,9 @@ fun DocenteScreen(
                                     informes = viewModel.informes,
                                     observaciones = viewModel.observaciones,
                                     unidadPorId = { id -> viewModel.unidadPorId(id) },
-                                    onAgregarObservacion = { estudianteId, unidadId, texto ->
-                                        viewModel.agregarObservacion(estudianteId, unidadId, texto)
+                                    estudiantesDe = { unidadId -> viewModel.estudiantesQueRindieron(unidadId) },
+                                    onAgregarObservacion = { estudianteCodigo, unidadId, texto ->
+                                        viewModel.agregarObservacion(estudianteCodigo, unidadId, texto)
                                     },
                                     onAvisar = { mensaje ->
                                         scope.launch { snackbarHostState.showSnackbar(mensaje) }

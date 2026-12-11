@@ -90,6 +90,8 @@ object Sesion {
     // El rol y el correo vienen dentro del token (UTP, DOCENTE, ESTUDIANTE)
     val rol: String? get() = token?.let { leerCampo(it, "role") }
     val email: String? get() = token?.let { leerCampo(it, "sub") }
+    // Solo las cuentas de estudiante traen su código (ej: EST-004).
+    val codigoEstudiante: String? get() = token?.let { leerCampo(it, "codigo") }
 
     fun cerrar() {
         token = null

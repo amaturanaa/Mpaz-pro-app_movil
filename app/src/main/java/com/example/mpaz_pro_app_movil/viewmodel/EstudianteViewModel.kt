@@ -29,14 +29,27 @@ data class UnidadAsignada(
 
 // UNA PRUEBA QUE EL ALUMNO PUEDE RENDIR, CON SU AVANCE
 // Todo viene del backend: intentos, mejor nota y promedio.
+// fechaInicio y fechaFin vienen en formato año-mes-día (2026-12-15).
 data class PruebaUnidad(
     val unidad: Unidad,
     val asignacionId: Int,
     val maxIntentos: Int,
     val intentosUsados: Int,
     val mejorNota: Double?,
-    val promedio: Double?
-)
+    val promedio: Double?,
+    val fechaInicio: String = "",
+    val fechaFin: String = ""
+) {
+    // null si hoy se puede rendir; si no, el motivo que ve el alumno.
+    // Las fechas año-mes-día se pueden comparar como texto.
+    fun motivoNoDisponible(hoy: String = Fechas.hoyIso()): String? = when {
+        fechaInicio.isNotBlank() && hoy < fechaInicio ->
+            "Disponible desde el ${Fechas.aVisible(fechaInicio)}"
+        fechaFin.isNotBlank() && hoy > fechaFin ->
+            "Cerrada el ${Fechas.aVisible(fechaFin)}"
+        else -> null
+    }
+}
 
 
 // VIEWMODEL DEL PERFIL ALUMNO
@@ -108,7 +121,9 @@ class EstudianteViewModel(application: Application) : AndroidViewModel(applicati
                         maxIntentos = asignacion.maxIntentos,
                         intentosUsados = avance?.intentosUsados ?: 0,
                         mejorNota = avance?.mejorNota,
-                        promedio = avance?.promedio
+                        promedio = avance?.promedio,
+                        fechaInicio = asignacion.fechaInicio,
+                        fechaFin = asignacion.fechaFin
                     )
                 }
 

@@ -23,9 +23,8 @@ import androidx.compose.ui.unit.dp
 import com.example.mpaz_pro_app_movil.components.CampoValidado
 import com.example.mpaz_pro_app_movil.components.MensajeError
 import com.example.mpaz_pro_app_movil.datos.Calificacion
-import com.example.mpaz_pro_app_movil.datos.DatosPrueba
-import com.example.mpaz_pro_app_movil.datos.model.Observacion
 import com.example.mpaz_pro_app_movil.datos.model.Unidad
+import com.example.mpaz_pro_app_movil.red.ObservacionDocente
 import com.example.mpaz_pro_app_movil.ui.theme.AzulPrincipal
 import com.example.mpaz_pro_app_movil.ui.theme.FondoTarjetas
 import com.example.mpaz_pro_app_movil.ui.theme.TextoPrincipal
@@ -35,13 +34,13 @@ import com.example.mpaz_pro_app_movil.validacion.Fechas
 import com.example.mpaz_pro_app_movil.validacion.Validador
 import com.example.mpaz_pro_app_movil.viewmodel.InformeUnidad
 
-// =============================================
+
 // INFORMES DEL DOCENTE
-// =============================================
 // informes             : un informe por cada unidad ya asignada
 // observaciones        : comentarios que el docente ya dejó
 // unidadPorId          : para mostrar el nombre de la unidad de cada observación
-// onAgregarObservacion : (estudianteId, unidadId, texto) -> null si salió bien,
+// estudiantesDe        : códigos de quienes rindieron la prueba de una unidad
+// onAgregarObservacion : (estudianteCodigo, unidadId, texto) -> null si salió bien,
 //                        o el motivo del error
 // onAvisar             : muestra un aviso corto abajo en la pantalla
 //
@@ -50,9 +49,10 @@ import com.example.mpaz_pro_app_movil.viewmodel.InformeUnidad
 @Composable
 fun InformeDocente(
     informes: List<InformeUnidad>,
-    observaciones: List<Observacion>,
+    observaciones: List<ObservacionDocente>,
     unidadPorId: (Int) -> Unidad?,
-    onAgregarObservacion: (Int, Int, String) -> String?,
+    estudiantesDe: (Int) -> List<String>,
+    onAgregarObservacion: (String, Int, String) -> String?,
     onAvisar: (String) -> Unit
 ) {
     if (informes.isEmpty()) {
@@ -91,6 +91,7 @@ fun InformeDocente(
     // ---------- Observaciones ----------
     FormularioObservacion(
         unidades = informes.map { it.unidad },
+        estudiantesDe = estudiantesDe,
         onGuardar = onAgregarObservacion,
         onAvisar = onAvisar
     )
@@ -108,7 +109,6 @@ fun InformeDocente(
     // La más reciente primero.
     observaciones.reversed().forEach { observacion ->
         val unidad = unidadPorId(observacion.unidadId)
-        val estudiante = DatosPrueba.estudiantes.firstOrNull { it.id == observacion.estudianteId }
 
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -120,7 +120,7 @@ fun InformeDocente(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "${estudiante?.codigo ?: "Estudiante"} · " +
+                    text = "${observacion.estudianteCodigo} · " +
                             "${unidad?.titulo ?: "Unidad"} · " +
                             Fechas.aVisible(observacion.fecha),
                     style = MaterialTheme.typography.labelLarge,
@@ -193,23 +193,29 @@ private fun TarjetaInforme(informe: InformeUnidad) {
 }
 
 // Formulario para dejar una observación sobre un estudiante en una unidad.
+// Primero se elige la unidad; después aparecen SOLO los estudiantes que
+// rindieron la prueba de esa unidad (sale del informe).
 @Composable
 private fun FormularioObservacion(
     unidades: List<Unidad>,
-    onGuardar: (Int, Int, String) -> String?,
+    estudiantesDe: (Int) -> List<String>,
+    onGuardar: (String, Int, String) -> String?,
     onAvisar: (String) -> Unit
 ) {
     var unidadId by remember { mutableStateOf<Int?>(null) }
-    var estudianteId by remember { mutableStateOf<Int?>(null) }
+    var estudianteCodigo by remember { mutableStateOf<String?>(null) }
     var texto by remember { mutableStateOf("") }
 
     // Los errores solo se muestran después de tocar el botón la primera vez.
     var mostrarErrores by remember { mutableStateOf(false) }
     var errorAlGuardar by remember { mutableStateOf<String?>(null) }
 
+    // Estudiantes que se pueden elegir: los que rindieron la unidad elegida.
+    val estudiantes = unidadId?.let(estudiantesDe).orEmpty()
+
     // Cada error sale del Validador central. null significa "está bien".
     val errorUnidad = Validador.opcionElegida(unidadId?.toString(), "Elige una unidad.")
-    val errorEstudiante = Validador.opcionElegida(estudianteId?.toString(), "Elige un estudiante.")
+    val errorEstudiante = Validador.opcionElegida(estudianteCodigo, "Elige un estudiante.")
     val errorTexto = Validador.longitud(texto, "El texto de la observación", 10, 200)
 
     val todoCorrecto = errorUnidad == null && errorEstudiante == null && errorTexto == null
@@ -227,23 +233,39 @@ private fun FormularioObservacion(
             FilterChip(
                 modifier = Modifier.fillMaxWidth(),
                 selected = unidadId == unidad.id,
-                onClick = { unidadId = unidad.id },
+                onClick = {
+                    // Al cambiar de unidad, el estudiante elegido ya no sirve.
+                    if (unidadId != unidad.id) estudianteCodigo = null
+                    unidadId = unidad.id
+                },
                 label = { Text(unidad.titulo) }
             )
         }
         MensajeError(if (mostrarErrores) errorUnidad else null)
 
-        // De cada estudiante solo se muestra el código y el curso.
+        // De cada estudiante solo se muestra el código, nunca el nombre.
         Text(text = "Estudiante", style = MaterialTheme.typography.labelLarge)
-        DatosPrueba.estudiantes.forEach { estudiante ->
-            FilterChip(
-                modifier = Modifier.fillMaxWidth(),
-                selected = estudianteId == estudiante.id,
-                onClick = { estudianteId = estudiante.id },
-                label = { Text("${estudiante.codigo} · ${estudiante.curso}") }
+        when {
+            unidadId == null -> Text(
+                text = "Elige primero una unidad.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextoSecundario
             )
+            estudiantes.isEmpty() -> Text(
+                text = "Todavía ningún estudiante rindió la prueba de esta unidad.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextoSecundario
+            )
+            else -> estudiantes.forEach { codigo ->
+                FilterChip(
+                    modifier = Modifier.fillMaxWidth(),
+                    selected = estudianteCodigo == codigo,
+                    onClick = { estudianteCodigo = codigo },
+                    label = { Text(codigo) }
+                )
+            }
         }
-        MensajeError(if (mostrarErrores) errorEstudiante else null)
+        MensajeError(if (mostrarErrores && unidadId != null) errorEstudiante else null)
 
         CampoValidado(
             valor = texto,
@@ -266,7 +288,7 @@ private fun FormularioObservacion(
                 mostrarErrores = true
 
                 val unidadElegida = unidadId
-                val estudianteElegido = estudianteId
+                val estudianteElegido = estudianteCodigo
                 if (todoCorrecto && unidadElegida != null && estudianteElegido != null) {
                     val error = onGuardar(estudianteElegido, unidadElegida, texto)
                     errorAlGuardar = error
@@ -274,7 +296,7 @@ private fun FormularioObservacion(
                     // Si salió bien, el formulario queda limpio.
                     if (error == null) {
                         unidadId = null
-                        estudianteId = null
+                        estudianteCodigo = null
                         texto = ""
                         mostrarErrores = false
                         onAvisar("Observación guardada.")

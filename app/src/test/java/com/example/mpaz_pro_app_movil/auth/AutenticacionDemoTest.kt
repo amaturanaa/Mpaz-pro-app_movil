@@ -5,6 +5,7 @@ import com.example.mpaz_pro_app_movil.red.LoginRequest
 import com.example.mpaz_pro_app_movil.red.LoginRespuesta
 import com.example.mpaz_pro_app_movil.red.RedMpaz
 import com.example.mpaz_pro_app_movil.red.Sesion
+import com.example.mpaz_pro_app_movil.red.DatosEstudianteMpaz
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -164,5 +165,27 @@ class AutenticacionDemoTest {
             AutenticacionDemo.iniciarSesion("raro@mpaz.cl", "123456")
         )
         assertNull(Sesion.token)
+    }
+
+
+    // ---------- código del estudiante (viene en el token) ----------
+
+    @Test
+    fun codigoDelEstudiante_saleDelToken() {
+        every { Base64.decode(any<String>(), any()) } returns
+                """{"sub":"beto@mpaz.cl","role":"ESTUDIANTE","codigo":"EST-004"}""".toByteArray()
+        Sesion.token = "cabecera.carga.firma"
+
+        assertEquals("EST-004", Sesion.codigoEstudiante)
+        assertEquals("EST-004", DatosEstudianteMpaz.CODIGO)
+    }
+
+    @Test
+    fun codigoDelEstudiante_sinCodigoEnElToken_usaElDePrueba() {
+        elTokenTraeElRol("DOCENTE")
+        Sesion.token = "cabecera.carga.firma"
+
+        assertNull(Sesion.codigoEstudiante)
+        assertEquals(DatosEstudianteMpaz.CODIGO_DE_PRUEBA, DatosEstudianteMpaz.CODIGO)
     }
 }
