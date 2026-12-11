@@ -114,7 +114,9 @@ class DocenteViewModel(application: Application) : AndroidViewModel(application)
 
         AlmacenMpaz.asignaciones.add(creada)
 
-        // Lo que todavía usa la prueba local (se quita en el siguiente paso).
+        // Copia local de la configuración de la prueba (intentos y si se pueden
+        // ver las respuestas), para que el teléfono la tenga aunque no haya red.
+        // La fuente oficial es la asignación guardada en progreso-service.
         ConfigPruebas.guardarMaxIntentos(getApplication(), unidad.id, maxIntentos)
         ConfigPruebas.guardarPermitirVerRespuestas(getApplication(), unidad.id, permitirVerRespuestas)
         if (AlmacenMpaz.asignaciones.count { it.unidadId == unidadId } == 1) {
