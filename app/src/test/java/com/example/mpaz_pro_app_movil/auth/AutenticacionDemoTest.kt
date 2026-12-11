@@ -18,6 +18,8 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
+import org.junit.Assert.assertTrue
+import com.example.mpaz_pro_app_movil.viewmodel.errorHttp
 
 class AutenticacionDemoTest {
 
@@ -103,6 +105,64 @@ class AutenticacionDemoTest {
         coEvery { api.login(any()) } throws IOException("sin conexión")
 
         assertNull(AutenticacionDemo.validar("utp@mpaz.cl", "123456"))
+        assertNull(Sesion.token)
+    }
+
+
+    // ---------- iniciarSesion: un resultado distinto para cada caso ----------
+
+    @Test
+    fun iniciarSesion_correcto_devuelveCorrectoConElUsuario() = runTest {
+        elTokenTraeElRol("DOCENTE")
+        coEvery { api.login(any()) } returns LoginRespuesta("ok", "cabecera.carga.firma")
+
+        val resultado = AutenticacionDemo.iniciarSesion("docente@mpaz.cl", "123456")
+
+        assertTrue(resultado is ResultadoLogin.Correcto)
+        assertEquals(RolUsuario.DOCENTE, (resultado as ResultadoLogin.Correcto).usuario.rol)
+    }
+
+    @Test
+    fun iniciarSesion_elBackendResponde401_esCredencialesIncorrectas() = runTest {
+        coEvery { api.login(any()) } throws errorHttp(401)
+
+        assertEquals(
+            ResultadoLogin.CredencialesIncorrectas,
+            AutenticacionDemo.iniciarSesion("utp@mpaz.cl", "mala")
+        )
+        assertNull(Sesion.token)
+    }
+
+    @Test
+    fun iniciarSesion_sinConexion_esSinConexion() = runTest {
+        coEvery { api.login(any()) } throws IOException("backend apagado")
+
+        assertEquals(
+            ResultadoLogin.SinConexion,
+            AutenticacionDemo.iniciarSesion("utp@mpaz.cl", "123456")
+        )
+        assertNull(Sesion.token)
+    }
+
+    @Test
+    fun iniciarSesion_errorDelServidor500_esErrorDelServidor() = runTest {
+        coEvery { api.login(any()) } throws errorHttp(500)
+
+        assertEquals(
+            ResultadoLogin.ErrorDelServidor,
+            AutenticacionDemo.iniciarSesion("utp@mpaz.cl", "123456")
+        )
+    }
+
+    @Test
+    fun iniciarSesion_conRolDesconocido_esErrorDelServidorYCierraLaSesion() = runTest {
+        elTokenTraeElRol("INVITADO")
+        coEvery { api.login(any()) } returns LoginRespuesta("ok", "cabecera.carga.firma")
+
+        assertEquals(
+            ResultadoLogin.ErrorDelServidor,
+            AutenticacionDemo.iniciarSesion("raro@mpaz.cl", "123456")
+        )
         assertNull(Sesion.token)
     }
 }
