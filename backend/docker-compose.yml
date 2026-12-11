@@ -3,9 +3,19 @@
 #
 # Los servicios usan el MySQL de este mismo compose (servicio "mysql"),
 # así que no chocan con ningún MySQL que ya tengas instalado en tu PC.
+#
+# SEGURIDAD: solo el api-gateway (9090) queda abierto hacia el PC.
+# Los microservicios NO publican su puerto: se hablan entre ellos por la
+# red interna de Docker (http://contenidos-service:9096, etc.). Así nadie
+# puede llamarlos directo saltándose el gateway, que es donde se revisa
+# el token JWT y el rol.
 
 x-common-env: &common-env
   SECRET: "esta_es_mi_compleja_clave_secreta"
+  # Hora de Chile: las fechas de disponibilidad de las pruebas
+  # (LocalDate.now) usan el día chileno y no el de UTC.
+  TZ: "America/Santiago"
+  JAVA_TOOL_OPTIONS: "-Duser.timezone=America/Santiago"
 
 services:
   mysql:
@@ -13,6 +23,7 @@ services:
     container_name: mysql-microservicios
     environment:
       MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    # Abierto solo para revisar las tablas con MySQL Workbench o similar.
     ports:
       - "3307:3306"
     volumes:
@@ -24,6 +35,7 @@ services:
       retries: 30
       start_period: 20s
 
+  # Única puerta de entrada: la app y Postman usan http://localhost:9090
   api-gateway:
     build: ./api-gateway
     ports:
@@ -34,12 +46,12 @@ services:
     depends_on:
       - auth-service
       - contenidos-service
+      - actividades-service
+      - progreso-service
       - admin-service
 
   auth-service:
     build: ./auth-service
-    ports:
-      - "9094:9094"
     environment:
       <<: *common-env
       SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/bd_users?createDatabaseIfNotExist=true"
@@ -50,8 +62,6 @@ services:
 
   contenidos-service:
     build: ./contenidos-service
-    ports:
-      - "9096:9096"
     environment:
       <<: *common-env
       SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/bd_contenidos?createDatabaseIfNotExist=true"
@@ -62,9 +72,10 @@ services:
 
   admin-service:
     build: ./admin-service
-    restart: on-failure
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/bd_admin?createDatabaseIfNotExist=true
+      <<: *common-env
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/bd_admin?createDatabaseIfNotExist=true"
+    restart: on-failure
     depends_on:
       mysql:
         condition: service_healthy
@@ -73,8 +84,6 @@ services:
 
   actividades-service:
     build: ./actividades-service
-    ports:
-      - "9097:9097"
     environment:
       <<: *common-env
       SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/bd_actividades?createDatabaseIfNotExist=true"
@@ -88,8 +97,6 @@ services:
 
   progreso-service:
     build: ./progreso-service
-    ports:
-      - "9098:9098"
     environment:
       <<: *common-env
       SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/bd_progreso?createDatabaseIfNotExist=true"
