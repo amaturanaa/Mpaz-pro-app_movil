@@ -23,14 +23,14 @@ import reactor.core.publisher.Flux;
 @EnableWebFluxSecurity
 public class SecurityConfig {
 
-    private static final String[] strings = {
-            "/asignaturas/**", "/unidades/**", "/objetivos/**", "/contenidos/**"
-    };
     @Value("${spring.security.oauth2.resourceserver.jwt.secret-key}")
     private String secret;
 
     // Rutas del microservicio de contenidos
-    private static final String[] RUTAS_CONTENIDOS = strings;
+    private static final String[] RUTAS_CONTENIDOS = {
+            "/asignaturas/**", "/unidades/**", "/objetivos/**", "/contenidos/**"
+    };
+
     // Rutas del microservicio de actividades
     private static final String[] RUTAS_ACTIVIDADES = {
             "/desafios/**", "/pruebas/**", "/preguntas/**"
@@ -44,39 +44,44 @@ public class SecurityConfig {
     @Bean
     public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
         return http
-            .csrf(csrf -> csrf.disable())
-            .authorizeExchange(exchanges -> exchanges
-                .pathMatchers("/auth/**").permitAll()
-                .pathMatchers("/admin/**").hasRole("UTP")
-                // Consultar contenidos: cualquier perfil
-                .pathMatchers(HttpMethod.GET, RUTAS_CONTENIDOS)
-                    .hasAnyRole("UTP", "DOCENTE", "ESTUDIANTE")
-                // Crear, editar o borrar contenidos: solo UTP
-                .pathMatchers(RUTAS_CONTENIDOS).hasRole("UTP")
-                    // Consultar actividades: cualquier perfil
-                    .pathMatchers(HttpMethod.GET, RUTAS_ACTIVIDADES)
-                    .hasAnyRole("UTP", "DOCENTE", "ESTUDIANTE")
-                    // Crear, editar o borrar actividades: solo UTP
-                    .pathMatchers(RUTAS_ACTIVIDADES).hasRole("UTP")
-                    // Informes: solo docente
-                    .pathMatchers(HttpMethod.GET, "/informes/**").hasRole("DOCENTE")
-                    // Consultar asignaciones: UTP, docente y estudiante
-                    .pathMatchers(HttpMethod.GET, RUTAS_PROGRESO)
-                    .hasAnyRole("UTP", "DOCENTE", "ESTUDIANTE")
-                    // Rendir un intento: solo estudiante
-                    .pathMatchers(HttpMethod.POST, "/asignaciones/*/intentos").hasRole("ESTUDIANTE")
-                    // Observaciones: solo docente
-                    .pathMatchers("/observaciones/**").hasRole("DOCENTE")
-                    // Revision de respuestas: solo estudiante
-                    .pathMatchers(HttpMethod.GET, "/intentos/**").hasRole("ESTUDIANTE")
-                    // Crear, editar o borrar asignaciones: solo docente
-                    .pathMatchers(RUTAS_PROGRESO).hasRole("DOCENTE")
-                .anyExchange().authenticated()
-            )
-            .oauth2ResourceServer(oauth2 -> oauth2
-                .jwt(jwt -> jwt.jwtAuthenticationConverter(convertidorDeRoles()))
-            )
-            .build();
+                .csrf(csrf -> csrf.disable())
+                .authorizeExchange(exchanges -> exchanges
+                        .pathMatchers("/auth/**").permitAll()
+                        .pathMatchers("/admin/**").hasRole("UTP")
+                        // Consultar contenidos: cualquier perfil
+                        .pathMatchers(HttpMethod.GET, RUTAS_CONTENIDOS)
+                        .hasAnyRole("UTP", "DOCENTE", "ESTUDIANTE")
+                        // Crear, editar o borrar contenidos: solo UTP
+                        .pathMatchers(RUTAS_CONTENIDOS).hasRole("UTP")
+                        // Consultar actividades: cualquier perfil
+                        .pathMatchers(HttpMethod.GET, RUTAS_ACTIVIDADES)
+                        .hasAnyRole("UTP", "DOCENTE", "ESTUDIANTE")
+                        // Crear, editar o borrar actividades: solo UTP
+                        .pathMatchers(RUTAS_ACTIVIDADES).hasRole("UTP")
+
+                        // ---- Progreso ----
+                        // IMPORTANTE: Spring revisa las reglas en orden y usa la PRIMERA
+                        // que calza. Por eso las reglas específicas (observaciones,
+                        // intentos, informes) van ANTES de la regla general de GET.
+                        // Observaciones (ver y crear): solo docente
+                        .pathMatchers("/observaciones/**").hasRole("DOCENTE")
+                        // Revisión de respuestas de un intento: solo estudiante
+                        .pathMatchers(HttpMethod.GET, "/intentos/**").hasRole("ESTUDIANTE")
+                        // Informes: solo docente
+                        .pathMatchers(HttpMethod.GET, "/informes/**").hasRole("DOCENTE")
+                        // Rendir un intento: solo estudiante
+                        .pathMatchers(HttpMethod.POST, "/asignaciones/*/intentos").hasRole("ESTUDIANTE")
+                        // Consultar asignaciones y avance: cualquier perfil
+                        .pathMatchers(HttpMethod.GET, RUTAS_PROGRESO)
+                        .hasAnyRole("UTP", "DOCENTE", "ESTUDIANTE")
+                        // Crear, editar o borrar asignaciones: solo docente
+                        .pathMatchers(RUTAS_PROGRESO).hasRole("DOCENTE")
+                        .anyExchange().authenticated()
+                )
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(convertidorDeRoles()))
+                )
+                .build();
     }
 
     // Lee el claim "role" del token y lo convierte en ROLE_UTP, ROLE_DOCENTE, etc.
@@ -95,8 +100,8 @@ public class SecurityConfig {
     @Bean
     public ReactiveJwtDecoder jwtDecoder() {
         SecretKeySpec key = new SecretKeySpec(
-            secret.getBytes(StandardCharsets.UTF_8),
-            "HmacSHA256"
+                secret.getBytes(StandardCharsets.UTF_8),
+                "HmacSHA256"
         );
         return NimbusReactiveJwtDecoder.withSecretKey(key).build();
     }
