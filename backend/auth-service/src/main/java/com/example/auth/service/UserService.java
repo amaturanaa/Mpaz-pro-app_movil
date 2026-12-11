@@ -41,8 +41,18 @@ public class UserService {
         String hashedInput = hashService.sha1(password);
         if (!hashedInput.equals(user.getPassword())) return null;
 
-        // El token incluye el rol del usuario.
-        return jwtService.generateToken(correo, user.getRole());
+        // El token incluye el rol y, si es estudiante, su código.
+        return jwtService.generateToken(correo, user.getRole(), codigoEstudiante(user));
+    }
+
+    // Código del estudiante a partir de su id: id 4 -> "EST-004".
+    // Es único (el id lo es) y no muestra datos personales.
+    // Para docentes y UTP no hay código (null).
+    public static String codigoEstudiante(User user) {
+        if (!"ESTUDIANTE".equals(user.getRole()) || user.getId() == null) {
+            return null;
+        }
+        return String.format("EST-%03d", user.getId());
     }
 
     public String getRole(String email) {
