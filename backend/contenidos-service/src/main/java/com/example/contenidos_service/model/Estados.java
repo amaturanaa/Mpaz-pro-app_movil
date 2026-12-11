@@ -13,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 public final class Estados {
 
     public static final String BORRADOR = "Borrador";
+    public static final String PUBLICADO = "Publicado";
     public static final List<String> VALIDOS = List.of(
             "Borrador", "En revisión", "Autorizado", "Publicado", "Deshabilitado");
 
