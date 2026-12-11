@@ -49,6 +49,8 @@ android {
     }
     buildFeatures {
         compose = true
+        // Genera BuildConfig.DEBUG: true en el emulador (debug), false en la APK firmada.
+        buildConfig = true
     }
     testOptions {
         // En las pruebas unitarias, las llamadas a Log.d / Log.e no hacen nada

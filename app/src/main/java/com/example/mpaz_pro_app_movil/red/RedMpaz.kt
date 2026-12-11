@@ -1,6 +1,7 @@
 package com.example.mpaz_pro_app_movil.red
 
 import android.util.Base64
+import com.example.mpaz_pro_app_movil.BuildConfig
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -239,8 +240,16 @@ object RedMpaz {
             }
             cadena.proceed(nuevo)
         }
+        // Muestra en Logcat cada petición al backend (filtro: tag:okhttp).
+        // Solo en debug: en la APK firmada (release) no se registra nada,
+        // porque el cuerpo del login lleva la contraseña y las respuestas
+        // llevan el token.
         .addInterceptor(HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
+            level = if (BuildConfig.DEBUG) {
+                HttpLoggingInterceptor.Level.BODY
+            } else {
+                HttpLoggingInterceptor.Level.NONE
+            }
         })
         .build()
 
