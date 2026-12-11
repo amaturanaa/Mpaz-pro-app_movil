@@ -27,19 +27,22 @@ public class UserService {
     @Autowired
     private HashService hashService;
 
-    // ---------- INICIAR SESIÓN (sin cambios) ----------
+    // ---------- INICIAR SESIÓN ----------
+    // Devuelve el token, o null si el correo o la contraseña no calzan.
+    // El correo se limpia igual que en el registro: " Ana@MPAZ.cl" = "ana@mpaz.cl".
     public String login(String email, String password) {
         if (email == null || password == null) return null;
 
-        User user = userRepository.findByEmail(email);
+        String correo = limpiarCorreo(email);
+        User user = userRepository.findByEmail(correo);
 
         if (user == null) return null;
-        // compare SHA-1 hashes
+        // Se compara el hash SHA-1 de lo que escribió con el guardado.
         String hashedInput = hashService.sha1(password);
         if (!hashedInput.equals(user.getPassword())) return null;
 
-        // el token incluye el rol del usuario
-        return jwtService.generateToken(email, user.getRole());
+        // El token incluye el rol del usuario.
+        return jwtService.generateToken(correo, user.getRole());
     }
 
     public String getRole(String email) {
@@ -144,7 +147,8 @@ public class UserService {
     }
 
     private void validarClave(String clave) {
-        if (clave == null || clave.length() < 6 || clave.length() > 30 || clave.contains(" ")) {
+        if (clave == null || clave.length() < 6 || clave.length() > 30
+                || clave.chars().anyMatch(Character::isWhitespace)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "La contraseña debe tener entre 6 y 30 caracteres, sin espacios.");
         }
