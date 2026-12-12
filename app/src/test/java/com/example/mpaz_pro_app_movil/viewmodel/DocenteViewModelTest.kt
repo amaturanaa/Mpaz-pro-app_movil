@@ -87,6 +87,28 @@ class DocenteViewModelTest {
     }
 
     @Test
+    fun alCargarBien_guardaEnElTelefonoYNoHayAviso() {
+        servidor(conAsignacion = true)
+
+        val viewModel = crearViewModel()
+
+        assertNull(viewModel.errorCarga)
+        // Lo que llegó del servidor queda guardado en Room
+        verify { AlmacenMpaz.guardarUnidades(any()) }
+        verify { AlmacenMpaz.guardarAsignaciones(any()) }
+    }
+
+    @Test
+    fun sinConexion_avisaEnLaPantalla() {
+        coEvery { api.asignaturas() } throws IOException("sin conexión")
+
+        val viewModel = crearViewModel()
+
+        assertEquals(MENSAJE_SIN_SERVIDOR, viewModel.errorCarga)
+    }
+
+
+    @Test
     fun elDocenteSoloVeLasUnidadesPublicadas() {
         servidor()
 

@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import com.example.mpaz_pro_app_movil.auth.RolUsuario
 import com.example.mpaz_pro_app_movil.auth.UsuarioDemo
+import com.example.mpaz_pro_app_movil.auth.SesionGuardada
 // NUEVO: transiciones compartidas de la app.
 import com.example.mpaz_pro_app_movil.components.Transiciones
 import com.example.mpaz_pro_app_movil.screens.login.LoginScreen
@@ -24,6 +25,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 // NUEVO: Mi perfil.
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.mpaz_pro_app_movil.auth.AutenticacionDemo
 import com.example.mpaz_pro_app_movil.red.Sesion
 import com.example.mpaz_pro_app_movil.screens.cuenta.PerfilScreen
 import com.example.mpaz_pro_app_movil.viewmodel.CuentaViewModel
@@ -53,13 +55,11 @@ enum class PantallaInicio { LOGIN, REGISTRO, RECUPERAR }
 @Composable
 fun AplicacionMPAZ() {
 
-    // null = todavía no hay ninguna sesión iniciada.
-    // Al ingresar correctamente, guardamos la cuenta.
-    //
     // rememberSaveable (en vez de remember) hace que la sesión
-    // sobreviva cuando Android recrea la pantalla, por ejemplo al
-    // girar el celular. Si se cierra la app del todo, se vuelve a
-    // pedir ingreso. Nunca se guarda la clave, solo usuario, nombre y rol.
+    // sobreviva cuando Android recrea la pantalla (al girar el celular)
+    // o cierra la app en segundo plano para liberar memoria. Si la
+    // persona cierra la app del todo, se vuelve a pedir ingreso.
+    // Se guarda usuario, nombre, rol y token; nunca la clave.
     var usuarioActivo by rememberSaveable(stateSaver = SaverUsuarioDemo) {
         mutableStateOf<UsuarioDemo?>(null)
     }
@@ -207,22 +207,9 @@ fun AplicacionMPAZ() {
     }
 }
 
-// Convierte el usuario en una lista simple de textos para guardarla
-// y lo reconstruye al volver. null = sin sesión.
+// Convierte la sesión en una lista simple de textos para guardarla
+// y la reconstruye al volver (ver SesionGuardada). null = sin sesión.
 private val SaverUsuarioDemo = listSaver<UsuarioDemo?, String>(
-    save = { usuario ->
-        if (usuario == null) emptyList()
-        else listOf(usuario.usuario, usuario.nombre, usuario.rol.name)
-    },
-    restore = { datos ->
-        if (datos.size == 3) {
-            UsuarioDemo(
-                usuario = datos[0],
-                nombre = datos[1],
-                rol = RolUsuario.valueOf(datos[2])
-            )
-        } else {
-            null
-        }
-    }
+    save = { usuario -> SesionGuardada.aLista(usuario) },
+    restore = { datos -> SesionGuardada.desdeLista(datos) }
 )

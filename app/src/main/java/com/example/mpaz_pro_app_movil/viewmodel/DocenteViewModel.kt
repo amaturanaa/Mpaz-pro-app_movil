@@ -49,6 +49,12 @@ class DocenteViewModel(application: Application) : AndroidViewModel(application)
 
     private val mensajeNoGuardo = "No se pudo guardar en el teléfono."
 
+    // Aviso para la pantalla si el servidor no respondió.
+    // null = se cargó bien (o todavía no se intenta).
+    // Va ANTES de init: init llama a cargarDesdeBackend, que la usa.
+    var errorCarga: String? by mutableStateOf(null)
+        private set
+
     init {
         AlmacenMpaz.iniciar(application)
         cargarDesdeBackend()
@@ -160,6 +166,7 @@ class DocenteViewModel(application: Application) : AndroidViewModel(application)
                 // ahora se pueden traer sus observaciones.
                 cargarObservaciones()
             } catch (error: Exception) {
+                errorCarga = "No se pudieron cargar los informes. Revisa la conexión."
                 Log.e("DocenteViewModel", "no se pudieron cargar los informes", error)
             }
         }
@@ -210,7 +217,10 @@ class DocenteViewModel(application: Application) : AndroidViewModel(application)
         return null
     }
 
+    // Lo que llega del servidor se guarda también en el teléfono (Room):
+    // si después el servidor no responde, se muestran esos datos y un aviso.
     fun cargarDesdeBackend() {
+        errorCarga = null
         viewModelScope.launch {
             try {
                 val (unidades, lista) = withContext(Dispatchers.IO) {
@@ -221,8 +231,11 @@ class DocenteViewModel(application: Application) : AndroidViewModel(application)
                 AlmacenMpaz.unidades.addAll(unidades)
                 AlmacenMpaz.asignaciones.clear()
                 AlmacenMpaz.asignaciones.addAll(lista)
+                AlmacenMpaz.guardarUnidades(getApplication())
+                AlmacenMpaz.guardarAsignaciones(getApplication())
                 Log.d("DocenteViewModel", "unidades: ${unidades.size}, asignaciones: ${lista.size}")
             } catch (error: Exception) {
+                errorCarga = MENSAJE_SIN_SERVIDOR
                 Log.e("DocenteViewModel", "no se pudieron cargar unidades y asignaciones", error)
             }
         }

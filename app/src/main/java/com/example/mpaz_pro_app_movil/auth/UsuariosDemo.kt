@@ -125,3 +125,27 @@ object AutenticacionDemo {
     ): UsuarioDemo? =
         (iniciarSesion(usuarioIngresado, contrasenaIngresada) as? ResultadoLogin.Correcto)?.usuario
 }
+
+// SESIÓN GUARDADA
+// Cuando la app queda en segundo plano, Android puede cerrarla para liberar
+// memoria. Al volver, la pantalla se reconstruye con lo que se guardó aquí.
+// Si no se guardara el token, la app mostraría el panel pero el servidor
+// respondería 401 en cada petición (el token solo vivía en memoria).
+// Se guarda: correo, nombre, rol y token. Nunca la contraseña.
+object SesionGuardada {
+
+    fun aLista(usuario: UsuarioDemo?): List<String> =
+        if (usuario == null) {
+            emptyList()
+        } else {
+            listOf(usuario.usuario, usuario.nombre, usuario.rol.name, Sesion.token.orEmpty())
+        }
+
+    // null = no hay sesión que recuperar: se vuelve al login.
+    fun desdeLista(datos: List<String>): UsuarioDemo? {
+        if (datos.size != 4 || datos[3].isBlank()) return null
+        val rol = RolUsuario.entries.firstOrNull { it.name == datos[2] } ?: return null
+        Sesion.token = datos[3]
+        return UsuarioDemo(usuario = datos[0], nombre = datos[1], rol = rol)
+    }
+}

@@ -188,4 +188,40 @@ class AutenticacionDemoTest {
         assertNull(Sesion.codigoEstudiante)
         assertEquals(DatosEstudianteMpaz.CODIGO_DE_PRUEBA, DatosEstudianteMpaz.CODIGO)
     }
+
+
+    // ---------- sesión guardada (Android cierra la app en segundo plano) ----------
+
+    @Test
+    fun sesionGuardada_sinSesion_noGuardaNada() {
+        assertTrue(SesionGuardada.aLista(null).isEmpty())
+    }
+
+    @Test
+    fun sesionGuardada_guardaUsuarioRolYToken() {
+        Sesion.token = "cabecera.carga.firma"
+
+        val datos = SesionGuardada.aLista(UsuarioDemo("beto@mpaz.cl", "Beto", RolUsuario.ALUMNO))
+
+        assertEquals(listOf("beto@mpaz.cl", "Beto", "ALUMNO", "cabecera.carga.firma"), datos)
+    }
+
+    @Test
+    fun sesionGuardada_alVolver_recuperaElUsuarioYElToken() {
+        val usuario = SesionGuardada.desdeLista(
+            listOf("beto@mpaz.cl", "Beto", "ALUMNO", "cabecera.carga.firma")
+        )
+
+        assertEquals(UsuarioDemo("beto@mpaz.cl", "Beto", RolUsuario.ALUMNO), usuario)
+        // Sin el token, el servidor respondería 401 en cada petición
+        assertEquals("cabecera.carga.firma", Sesion.token)
+    }
+
+    @Test
+    fun sesionGuardada_sinTokenOConRolDesconocido_vuelveAlLogin() {
+        assertNull(SesionGuardada.desdeLista(listOf("beto@mpaz.cl", "Beto", "ALUMNO", "")))
+        assertNull(SesionGuardada.desdeLista(listOf("beto@mpaz.cl", "Beto", "DIRECTOR", "token")))
+        assertNull(SesionGuardada.desdeLista(listOf("beto@mpaz.cl", "Beto", "ALUMNO")))
+        assertNull(Sesion.token)
+    }
 }

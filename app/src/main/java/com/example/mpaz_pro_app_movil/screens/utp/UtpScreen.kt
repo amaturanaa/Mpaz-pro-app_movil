@@ -35,6 +35,7 @@ import com.example.mpaz_pro_app_movil.viewmodel.UtpViewModel
 import androidx.compose.animation.AnimatedContent
 import com.example.mpaz_pro_app_movil.components.Transiciones
 import com.example.mpaz_pro_app_movil.components.TituloConSaludo
+import com.example.mpaz_pro_app_movil.components.AvisoErrorCarga
 
 
 
@@ -266,6 +267,10 @@ fun UtpScreen(
                                 .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
+                            // Si el servidor no respondió, se avisa arriba de todo.
+                            viewModel.errorCarga?.let { mensaje ->
+                                AvisoErrorCarga(mensaje = mensaje) { viewModel.cargarDesdeBackend() }
+                            }
                             // Animación al cambiar de pestaña: "Nueva" está a la
                             // derecha de "Unidades", así que entra desde la derecha.
                             AnimatedContent(

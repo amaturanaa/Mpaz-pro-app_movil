@@ -30,8 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mpaz_pro_app_movil.viewmodel.EstudianteViewModel
 import com.example.mpaz_pro_app_movil.viewmodel.PruebaUnidad
-import com.example.mpaz_pro_app_movil.datos.ConfigPruebas
-import androidx.compose.ui.platform.LocalContext
+import com.example.mpaz_pro_app_movil.components.AvisoErrorCarga
 import com.example.mpaz_pro_app_movil.datos.model.Unidad
 import kotlinx.coroutines.launch
 import com.example.mpaz_pro_app_movil.ui.theme.*
@@ -418,6 +417,17 @@ fun EstudianteScreen(
                         // Pestaña 2: avance del estudiante (mejor nota, promedio e intentos).
                         else -> AvanceEstudiante(pruebas = viewModel.pruebasAsignadas)
                     }
+                }
+
+                // Si el servidor no respondió, el aviso queda abajo, encima
+                // del contenido, con un botón para volver a intentarlo.
+                viewModel.errorCarga?.let { mensaje ->
+                    AvisoErrorCarga(
+                        mensaje = mensaje,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(16.dp)
+                    ) { viewModel.cargarDesdeBackend() }
                 }
             }
         }

@@ -26,6 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
+import io.mockk.verify
 
 class UtpViewModelTest {
 
@@ -91,6 +92,20 @@ class UtpViewModelTest {
 
         assertEquals(1, viewModel.unidades.size)
         assertEquals(7, viewModel.unidades[0].id)
+        // y avisa en la pantalla por qué
+        assertEquals(MENSAJE_SIN_SERVIDOR, viewModel.errorCarga)
+    }
+
+    @Test
+    fun alCargarBien_guardaEnElTelefonoYNoHayAviso() {
+        servidorConUnaUnidad("Borrador", conPregunta = true)
+
+        val viewModel = crearViewModel()
+
+        assertNull(viewModel.errorCarga)
+        // Lo que llegó del servidor queda guardado en Room
+        verify { AlmacenMpaz.guardarUnidades(any()) }
+        verify { AlmacenMpaz.guardarPreguntas(any()) }
     }
 
     // ---------- reglas simples ----------

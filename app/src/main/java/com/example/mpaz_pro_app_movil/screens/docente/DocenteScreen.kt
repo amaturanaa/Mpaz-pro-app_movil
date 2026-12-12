@@ -32,6 +32,7 @@ import com.example.mpaz_pro_app_movil.ui.theme.*
 import com.example.mpaz_pro_app_movil.validacion.Fechas
 import com.example.mpaz_pro_app_movil.viewmodel.DocenteViewModel
 import androidx.compose.animation.AnimatedContent
+import com.example.mpaz_pro_app_movil.components.AvisoErrorCarga
 import com.example.mpaz_pro_app_movil.components.Transiciones
 import com.example.mpaz_pro_app_movil.components.TituloConSaludo
 
@@ -198,6 +199,13 @@ fun DocenteScreen(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                // Si el servidor no respondió, se avisa arriba de todo.
+                viewModel.errorCarga?.let { mensaje ->
+                    AvisoErrorCarga(mensaje = mensaje) {
+                        viewModel.cargarDesdeBackend()
+                        viewModel.cargarInformes()
+                    }
+                }
                 // =============================================
                 // ANIMACIÓN ENTRE PESTAÑAS
                 // =============================================
