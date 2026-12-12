@@ -10,16 +10,13 @@ import com.example.mpaz_pro_app_movil.datos.dao.AsignacionDao
 import com.example.mpaz_pro_app_movil.datos.dao.ObservacionDao
 import com.example.mpaz_pro_app_movil.datos.dao.PreguntaDao
 import com.example.mpaz_pro_app_movil.datos.dao.UnidadDao
-import com.example.mpaz_pro_app_movil.datos.dao.UsuarioDao
 import com.example.mpaz_pro_app_movil.datos.entidad.AsignacionEntidad
 import com.example.mpaz_pro_app_movil.datos.entidad.ObservacionEntidad
 import com.example.mpaz_pro_app_movil.datos.entidad.PreguntaEntidad
 import com.example.mpaz_pro_app_movil.datos.entidad.UnidadEntidad
-import com.example.mpaz_pro_app_movil.datos.entidad.UsuarioEntidad
 
-// =============================================
+
 // BASE DE DATOS LOCAL DE LA APP (Room)
-// =============================================
 // Reúne las tablas y los DAOs para consultarlas.
 // El archivo "mpaz_pro.db" queda en la carpeta privada de la app,
 // así que los datos sobreviven aunque se cierre la aplicación.
@@ -28,15 +25,17 @@ import com.example.mpaz_pro_app_movil.datos.entidad.UsuarioEntidad
 // Versión 2: las asignaciones guardan si se avisa al curso y si el
 //            estudiante puede ver sus respuestas.
 // Versión 3: tabla de usuarios para el inicio de sesión (clave cifrada).
+// Versión 4: se borra la tabla de usuarios. El inicio de sesión lo hace
+//            auth-service (backend), así que el teléfono no guarda cuentas
+//            ni claves.
 @Database(
     entities = [
         UnidadEntidad::class,
         PreguntaEntidad::class,
         AsignacionEntidad::class,
-        ObservacionEntidad::class,
-        UsuarioEntidad::class
+        ObservacionEntidad::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class BaseDatosMpaz : RoomDatabase() {
@@ -45,7 +44,6 @@ abstract class BaseDatosMpaz : RoomDatabase() {
     abstract fun preguntaDao(): PreguntaDao
     abstract fun asignacionDao(): AsignacionDao
     abstract fun observacionDao(): ObservacionDao
-    abstract fun usuarioDao(): UsuarioDao
 
     companion object {
 
@@ -79,6 +77,14 @@ abstract class BaseDatosMpaz : RoomDatabase() {
             }
         }
 
+        // Versión 3 -> 4: borra la tabla de usuarios, que ya no se usa.
+        // Las demás tablas quedan igual.
+        private val MIGRACION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS usuarios")
+            }
+        }
+
         @Volatile
         private var instancia: BaseDatosMpaz? = null
 
@@ -90,7 +96,7 @@ abstract class BaseDatosMpaz : RoomDatabase() {
                     BaseDatosMpaz::class.java,
                     "mpaz_pro.db"
                 )
-                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3)
+                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
                     .build()
                     .also { instancia = it }
             }
