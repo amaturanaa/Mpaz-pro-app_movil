@@ -35,6 +35,7 @@ import com.example.mpaz_pro_app_movil.viewmodel.UtpViewModel
 import androidx.compose.animation.AnimatedContent
 import com.example.mpaz_pro_app_movil.components.Transiciones
 import com.example.mpaz_pro_app_movil.components.TituloConSaludo
+import com.example.mpaz_pro_app_movil.components.AvisoErrorCarga
 
 
 
@@ -147,9 +148,12 @@ fun UtpScreen(
             is VistaUtp.Detalle -> {
                 val unidad = viewModel.unidadPorId(vistaActual.id)
                 if (unidad != null) {
+                    // Al abrir la unidad se pide su historial de cambios de estado.
+                    LaunchedEffect(unidad.id) { viewModel.cargarHistorial(unidad.id) }
                     DetalleUnidadUtp(
                         unidad = unidad,
                         preguntas = viewModel.preguntasDe(unidad.id),
+                        historial = viewModel.historial,
                         puedeEditar = viewModel.puedeEditarse(unidad),
                         siguienteIdPregunta = viewModel.siguienteIdPregunta(),
                         onVolver = { unidadAbiertaId = null },
@@ -263,6 +267,10 @@ fun UtpScreen(
                                 .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
+                            // Si el servidor no respondió, se avisa arriba de todo.
+                            viewModel.errorCarga?.let { mensaje ->
+                                AvisoErrorCarga(mensaje = mensaje) { viewModel.cargarDesdeBackend() }
+                            }
                             // Animación al cambiar de pestaña: "Nueva" está a la
                             // derecha de "Unidades", así que entra desde la derecha.
                             AnimatedContent(

@@ -30,8 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mpaz_pro_app_movil.viewmodel.EstudianteViewModel
 import com.example.mpaz_pro_app_movil.viewmodel.PruebaUnidad
-import com.example.mpaz_pro_app_movil.datos.ConfigPruebas
-import androidx.compose.ui.platform.LocalContext
+import com.example.mpaz_pro_app_movil.components.AvisoErrorCarga
 import com.example.mpaz_pro_app_movil.datos.model.Unidad
 import kotlinx.coroutines.launch
 import com.example.mpaz_pro_app_movil.ui.theme.*
@@ -419,6 +418,17 @@ fun EstudianteScreen(
                         else -> AvanceEstudiante(pruebas = viewModel.pruebasAsignadas)
                     }
                 }
+
+                // Si el servidor no respondió, el aviso queda abajo, encima
+                // del contenido, con un botón para volver a intentarlo.
+                viewModel.errorCarga?.let { mensaje ->
+                    AvisoErrorCarga(
+                        mensaje = mensaje,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(16.dp)
+                    ) { viewModel.cargarDesdeBackend() }
+                }
             }
         }
     }
@@ -476,12 +486,14 @@ private fun MenuDePruebas(
             deEstaAsignatura.forEach { prueba ->
                 val usados = prueba.intentosUsados
                 val maximo = prueba.maxIntentos
+                // Si hoy no se puede rendir, la tarjeta lo dice y no se abre.
+                val motivo = prueba.motivoNoDisponible()
 
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
                         // Al tocar la tarjeta, avisamos qué unidad se eligió.
-                        .clickable { onElegirPrueba(prueba.unidad.id) },
+                        .clickable(enabled = motivo == null) { onElegirPrueba(prueba.unidad.id) },
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = colores.fondo)
                 ) {
@@ -504,14 +516,21 @@ private fun MenuDePruebas(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextoPrincipal
                             )
+                            if (motivo != null) {
+                                Text(
+                                    text = "⏰ $motivo",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextoPrincipal
+                                )
+                            }
                         }
-                        // Óvalo con el color de la asignatura y solo la palabra Abrir.
+                        // Óvalo con el color de la asignatura; gris si no se puede abrir.
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = colores.principal
+                            color = if (motivo == null) colores.principal else Color.Gray
                         ) {
                             Text(
-                                text = "Abrir",
+                                text = if (motivo == null) "Abrir" else "No disponible",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = Color.White,
                                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)

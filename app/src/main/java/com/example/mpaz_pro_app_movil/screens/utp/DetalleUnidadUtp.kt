@@ -46,6 +46,7 @@ import com.example.mpaz_pro_app_movil.datos.model.EstadoUnidad
 import com.example.mpaz_pro_app_movil.datos.model.Pregunta
 import com.example.mpaz_pro_app_movil.datos.model.Unidad
 import com.example.mpaz_pro_app_movil.datos.model.siguientesPermitidos
+import com.example.mpaz_pro_app_movil.red.CambioDeEstado
 import com.example.mpaz_pro_app_movil.ui.theme.AzulPrincipal
 import com.example.mpaz_pro_app_movil.ui.theme.FondoTarjetas
 import com.example.mpaz_pro_app_movil.ui.theme.GrisBorde
@@ -68,6 +69,7 @@ import com.example.mpaz_pro_app_movil.ui.theme.VerdePrincipal
 fun DetalleUnidadUtp(
     unidad: Unidad,
     preguntas: List<Pregunta>,
+    historial: List<CambioDeEstado>,
     puedeEditar: Boolean,
     siguienteIdPregunta: Int,
     onVolver: () -> Unit,
@@ -198,6 +200,47 @@ fun DetalleUnidadUtp(
                             ) {
                                 Text("Pasar a ${siguiente.texto}")
                             }
+                        }
+                    }
+                }
+            }
+            // ---------- Historial de cambios de estado ----------
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = FondoTarjetas)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Historial de cambios",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = AzulPrincipal,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (historial.isEmpty()) {
+                        Text(
+                            text = "Todavía no hay cambios de estado registrados.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextoSecundario
+                        )
+                    }
+                    // El servidor los manda del más reciente al más antiguo.
+                    historial.forEach { cambio ->
+                        Column {
+                            Text(
+                                text = "${cambio.anterior} → ${cambio.nuevo}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextoPrincipal,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "${cambio.fecha} · ${cambio.responsable}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextoSecundario
+                            )
                         }
                     }
                 }

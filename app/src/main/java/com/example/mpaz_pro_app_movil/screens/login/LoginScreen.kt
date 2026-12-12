@@ -36,6 +36,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import com.example.mpaz_pro_app_movil.R
 import com.example.mpaz_pro_app_movil.auth.AutenticacionDemo
+import com.example.mpaz_pro_app_movil.auth.ResultadoLogin
 import com.example.mpaz_pro_app_movil.auth.UsuarioDemo
 
 
@@ -119,20 +120,25 @@ fun LoginScreen(
         // Se envían el correo y la contraseña al servidor.
         // Se hace en segundo plano para no congelar la pantalla.
         scope.launch {
-            val cuenta = AutenticacionDemo.validar(
+            val resultado = AutenticacionDemo.iniciarSesion(
                 usuarioIngresado = usuario,
                 contrasenaIngresada = contrasena
             )
             comprobando = false
 
-            if (cuenta == null) {
-                // Credenciales erróneas o sin conexión:
-                // NO se permite acceder a ninguna pantalla.
-                mensajeError = "Usuario o contraseña incorrectos."
-            } else {
-                // Inicio de sesión correcto: avisamos al contenedor.
-                mensajeError = null
-                onIngresar(cuenta)
+            // when sobre el resultado: cada caso muestra su propio mensaje.
+            // Solo con Correcto se entra; en los demás NO se abre ninguna pantalla.
+            when (resultado) {
+                is ResultadoLogin.Correcto -> {
+                    mensajeError = null
+                    onIngresar(resultado.usuario)
+                }
+                ResultadoLogin.CredencialesIncorrectas ->
+                    mensajeError = "Usuario o contraseña incorrectos."
+                ResultadoLogin.SinConexion ->
+                    mensajeError = "No hay conexión con el servidor. Revisa que el backend esté encendido."
+                ResultadoLogin.ErrorDelServidor ->
+                    mensajeError = "El servidor tuvo un problema. Inténtalo de nuevo."
             }
         }
     }

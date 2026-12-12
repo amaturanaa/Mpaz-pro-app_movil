@@ -25,6 +25,9 @@ public class AprobacionService {
 
 	private static final Pattern SUB = Pattern.compile("\"sub\"\\s*:\\s*\"([^\"]+)\"");
 
+	// Campo "message" de las respuestas de error de contenidos-service.
+	private static final Pattern MESSAGE = Pattern.compile("\"message\"\\s*:\\s*\"([^\"]*)\"");
+
 	private final HistorialAprobacionRepository repository;
 	private final RestClient contenidos;
 
@@ -72,7 +75,7 @@ public class AprobacionService {
 
 		} catch (RestClientResponseException e) {
 			// Errores de contenidos-service (404, 409, 400...) se devuelven tal cual
-			throw new ResponseStatusException(e.getStatusCode(), e.getResponseBodyAsString());
+			throw new ResponseStatusException(e.getStatusCode(), mensajeDe(e.getResponseBodyAsString()));
 		} catch (RestClientException e) {
 			throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
 					"No se pudo conectar con contenidos-service");
@@ -93,6 +96,14 @@ public class AprobacionService {
 			default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
 					"tipo debe ser UNIDAD u OBJETIVO");
 		};
+	}
+
+	// De la respuesta de error de contenidos-service se toma solo el motivo
+	// (campo "message"), para no devolver un JSON dentro de otro JSON.
+	private String mensajeDe(String cuerpo) {
+		if (cuerpo == null) return null;
+		Matcher m = MESSAGE.matcher(cuerpo);
+		return m.find() ? m.group(1) : cuerpo;
 	}
 
 	// Lee el correo (campo "sub") del payload del JWT. El gateway ya validó el token.

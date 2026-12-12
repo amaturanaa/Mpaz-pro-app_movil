@@ -2,6 +2,15 @@ package com.example.mpaz_pro_app_movil.red
 
 import com.example.mpaz_pro_app_movil.datos.model.EstadoUnidad
 import com.example.mpaz_pro_app_movil.datos.model.Unidad
+import com.example.mpaz_pro_app_movil.validacion.Fechas
+
+// Un cambio de estado de una unidad, como lo muestra la app.
+data class CambioDeEstado(
+    val anterior: String,
+    val nuevo: String,
+    val responsable: String,
+    val fecha: String
+)
 
 
 // REPOSITORIO DE CONTENIDOS (backend)
@@ -160,9 +169,31 @@ object RepositorioContenidos {
         }
     }
 
-    // Pide al backend el cambio de estado (PATCH /unidades/{id}/estado).
-    // Si el servidor lo rechaza, lanza un error.
+    // Pide el cambio de estado a admin-service (POST /admin/aprobaciones).
+    // admin-service lo aplica en contenidos-service (que revisa el flujo)
+    // y lo deja en el historial. Si el servidor lo rechaza, lanza un error.
     suspend fun cambiarEstado(unidadId: Int, nuevo: EstadoUnidad) {
-        RedMpaz.api.cambiarEstadoUnidad(unidadId.toLong(), CambioEstado(nuevo.texto))
+        RedMpaz.api.cambiarEstado(
+            SolicitudAprobacion(tipo = "UNIDAD", referenciaId = unidadId.toLong(), estado = nuevo.texto)
+        )
+    }
+
+    // Historial de cambios de estado de una unidad, el más reciente primero.
+    suspend fun historial(unidadId: Int): List<CambioDeEstado> =
+        RedMpaz.api.historial("UNIDAD", unidadId.toLong()).map { fila ->
+            CambioDeEstado(
+                anterior = fila.estadoAnterior.orEmpty(),
+                nuevo = fila.estadoNuevo.orEmpty(),
+                responsable = fila.responsableUtp ?: "desconocido",
+                fecha = fechaYHora(fila.fechaHora)
+            )
+        }
+
+    // "2026-12-11T21:30:15" -> "11/12/2026 21:30"
+    fun fechaYHora(texto: String?): String {
+        if (texto.isNullOrBlank()) return ""
+        val fecha = Fechas.aVisible(texto.take(10))
+        val hora = texto.drop(11).take(5)
+        return if (hora.isBlank()) fecha else "$fecha $hora"
     }
 }

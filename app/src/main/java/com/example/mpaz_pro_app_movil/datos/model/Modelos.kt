@@ -45,13 +45,6 @@ data class Pregunta(
     val esPruebaFinal: Boolean
 )
 
-// Estudiante ficticio. Solo código y curso: nunca nombres ni RUT reales.
-data class Estudiante(
-    val id: Int,
-    val codigo: String,
-    val curso: String
-)
-
 // Lo que define el docente al asignar una unidad a un curso.
 // Las fechas se guardan como texto ISO: "2026-12-15".
 data class Asignacion(

@@ -1,6 +1,5 @@
 package com.example.mpaz_pro_app_movil.red
 
-import com.example.mpaz_pro_app_movil.datos.model.Observacion
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -19,20 +18,23 @@ class RepositorioObservacionesTest {
     @Test
     fun listar_traduceLasObservacionesALaUnidadYDescartaLasDeOtrosObjetivos() = runTest {
         coEvery { api.objetivos(1L) } returns listOf(objetivoApi(id = 10L))
-        // Los dos estudiantes de prueba son EST-2B-014 (id 1) y EST-2B-015 (id 2)
-        coEvery { api.observaciones("EST-2B-014") } returns listOf(
+        // Se piden solo los estudiantes indicados (los que rindieron)
+        coEvery { api.observaciones("EST-004") } returns listOf(
             ObservacionApi(id = 3L, objetivoId = 10L, texto = "Participa mucho", fecha = "2026-11-01"),
             ObservacionApi(id = 4L, objetivoId = 999L, texto = "De otra unidad", fecha = "2026-11-02")
         )
-        coEvery { api.observaciones("EST-2B-015") } returns emptyList()
+        coEvery { api.observaciones("EST-005") } returns emptyList()
 
-        val observaciones = repositorio.listar(listOf(unidadDePrueba(id = 1)))
+        val observaciones = repositorio.listar(
+            listOf(unidadDePrueba(id = 1)),
+            listOf("EST-004", "EST-005", "EST-004")
+        )
 
         assertEquals(
             listOf(
-                Observacion(
+                ObservacionDocente(
                     id = 3,
-                    estudianteId = 1,
+                    estudianteCodigo = "EST-004",
                     unidadId = 1,
                     texto = "Participa mucho",
                     fecha = "2026-11-01"
@@ -40,6 +42,18 @@ class RepositorioObservacionesTest {
             ),
             observaciones
         )
+        // El código repetido se pide una sola vez
+        coVerify(exactly = 1) { api.observaciones("EST-004") }
+    }
+
+    @Test
+    fun listar_sinEstudiantes_noPideObservaciones() = runTest {
+        coEvery { api.objetivos(1L) } returns listOf(objetivoApi(id = 10L))
+
+        val observaciones = repositorio.listar(listOf(unidadDePrueba(id = 1)), emptyList())
+
+        assertEquals(emptyList<ObservacionDocente>(), observaciones)
+        coVerify(exactly = 0) { api.observaciones(any()) }
     }
 
     // ---------- guardar ----------

@@ -1,6 +1,7 @@
 package com.example.mpaz_pro_app_movil.red
 
 import android.util.Base64
+import com.example.mpaz_pro_app_movil.BuildConfig
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -8,7 +9,6 @@ import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
-import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.DELETE
@@ -79,8 +79,26 @@ data class ContenidoApi(
     val responsableOrigen: String?
 )
 
-// Cuerpo del PATCH que cambia el estado: {"estado": "En revisión"}
-data class CambioEstado(val estado: String)
+// Cuerpo del POST /admin/aprobaciones: pide un cambio de estado.
+// tipo: "UNIDAD" u "OBJETIVO"; estado: el nuevo ("En revisión", "Publicado"...).
+data class SolicitudAprobacion(
+    val tipo: String,
+    val referenciaId: Long,
+    val estado: String,
+    val observacion: String? = null
+)
+
+// Una fila del historial de aprobaciones (admin-service).
+data class HistorialApi(
+    val id: Long? = null,
+    val tipo: String? = null,
+    val referenciaId: Long? = null,
+    val estadoAnterior: String? = null,
+    val estadoNuevo: String? = null,
+    val responsableUtp: String? = null,
+    val observacion: String? = null,
+    val fechaHora: String? = null
+)
 
 // ---- Sesión: guarda el token mientras la app está abierta ----
 object Sesion {
@@ -89,6 +107,8 @@ object Sesion {
     // El rol y el correo vienen dentro del token (UTP, DOCENTE, ESTUDIANTE)
     val rol: String? get() = token?.let { leerCampo(it, "role") }
     val email: String? get() = token?.let { leerCampo(it, "sub") }
+    // Solo las cuentas de estudiante traen su código (ej: EST-004).
+    val codigoEstudiante: String? get() = token?.let { leerCampo(it, "codigo") }
 
     fun cerrar() {
         token = null
@@ -144,11 +164,16 @@ interface ApiMpaz {
     @PUT("unidades/{id}")
     suspend fun actualizarUnidad(@Path("id") id: Long, @Body unidad: UnidadApi): UnidadApi
 
-    @PATCH("unidades/{id}/estado")
-    suspend fun cambiarEstadoUnidad(
-        @Path("id") id: Long,
-        @Body cuerpo: CambioEstado
-    ): UnidadApi
+    // Cambios de estado: pasan por admin-service, que los aplica en
+    // contenidos-service y deja registro de quién lo hizo y cuándo.
+    @POST("admin/aprobaciones")
+    suspend fun cambiarEstado(@Body solicitud: SolicitudAprobacion): HistorialApi
+
+    @GET("admin/historial")
+    suspend fun historial(
+        @Query("tipo") tipo: String,
+        @Query("referenciaId") referenciaId: Long
+    ): List<HistorialApi>
 
     // Objetivos de aprendizaje
     @GET("objetivos")
@@ -239,8 +264,16 @@ object RedMpaz {
             }
             cadena.proceed(nuevo)
         }
+        // Muestra en Logcat cada petición al backend (filtro: tag:okhttp).
+        // Solo en debug: en la APK firmada (release) no se registra nada,
+        // porque el cuerpo del login lleva la contraseña y las respuestas
+        // llevan el token.
         .addInterceptor(HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
+            level = if (BuildConfig.DEBUG) {
+                HttpLoggingInterceptor.Level.BODY
+            } else {
+                HttpLoggingInterceptor.Level.NONE
+            }
         })
         .build()
 

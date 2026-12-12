@@ -9,11 +9,10 @@ import com.example.mpaz_pro_app_movil.datos.entidad.AsignacionEntidad
 import com.example.mpaz_pro_app_movil.datos.entidad.ObservacionEntidad
 import com.example.mpaz_pro_app_movil.datos.entidad.PreguntaEntidad
 import com.example.mpaz_pro_app_movil.datos.entidad.UnidadEntidad
-import com.example.mpaz_pro_app_movil.datos.entidad.UsuarioEntidad
 
-// =============================================
+
+
 // DAOs: las consultas a la base de datos (Room)
-// =============================================
 // Un DAO dice qué se puede hacer con cada tabla.
 // "reemplazar" borra y vuelve a insertar todo dentro de una transacción:
 // o se guarda todo o no se guarda nada.
@@ -95,15 +94,3 @@ abstract class ObservacionDao {
 }
 
 
-@Dao
-abstract class UsuarioDao {
-
-    @Query("SELECT * FROM usuarios WHERE usuario = :usuario LIMIT 1")
-    abstract suspend fun buscar(usuario: String): UsuarioEntidad?
-
-    @Query("SELECT COUNT(*) FROM usuarios")
-    abstract suspend fun cantidad(): Int
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    abstract suspend fun insertar(usuarios: List<UsuarioEntidad>)
-}

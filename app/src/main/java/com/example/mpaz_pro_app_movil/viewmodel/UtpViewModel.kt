@@ -17,6 +17,10 @@ import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 import java.io.IOException
 import com.example.mpaz_pro_app_movil.red.RepositorioPruebas
+import com.example.mpaz_pro_app_movil.red.CambioDeEstado
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 
 // VIEWMODEL DEL PERFIL UTP
@@ -31,14 +35,22 @@ class UtpViewModel(application: Application) : AndroidViewModel(application) {
 
     private val mensajeNoGuardo = "No se pudo guardar en el teléfono."
 
+    // Aviso para la pantalla si el servidor no respondió al abrir.
+    // null = se cargó bien (o todavía no se intenta).
+    // Va ANTES de init: init llama a cargarDesdeBackend, que la usa.
+    var errorCarga: String? by mutableStateOf(null)
+        private set
+
     init {
         AlmacenMpaz.iniciar(application)
         cargarDesdeBackend()
     }
 
     // Pide las unidades al backend (contenidos-service) y reemplaza la lista.
-    // Si el servidor no responde, se queda con los datos locales.
+    // Lo que llega se guarda también en el teléfono (Room): si después el
+    // servidor no responde, se muestran esos datos y un aviso.
     fun cargarDesdeBackend() {
+        errorCarga = null
         viewModelScope.launch {
             try {
                 val (unidades, preguntas) = withContext(Dispatchers.IO) {
@@ -50,8 +62,11 @@ class UtpViewModel(application: Application) : AndroidViewModel(application) {
                 AlmacenMpaz.unidades.addAll(unidades)
                 AlmacenMpaz.preguntas.clear()
                 AlmacenMpaz.preguntas.addAll(preguntas)
+                AlmacenMpaz.guardarUnidades(getApplication())
+                AlmacenMpaz.guardarPreguntas(getApplication())
                 Log.d("UtpViewModel", "unidades: ${unidades.size}, preguntas: ${preguntas.size}")
             } catch (error: Exception) {
+                errorCarga = MENSAJE_SIN_SERVIDOR
                 Log.e("UtpViewModel", "no se pudieron cargar las unidades del backend", error)
             }
         }
@@ -159,7 +174,28 @@ class UtpViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         AlmacenMpaz.unidades[posicion] = unidad.copy(estado = nuevo)
+        // El cambio quedó en el historial: se vuelve a pedir para mostrarlo.
+        cargarHistorial(unidadId)
         return if (AlmacenMpaz.guardarUnidades(getApplication())) null else mensajeNoGuardo
+    }
+
+    // Historial de cambios de estado de la unidad abierta (admin-service):
+    // de qué estado a cuál, quién lo hizo y cuándo.
+    var historial: List<CambioDeEstado> by mutableStateOf(emptyList())
+        private set
+
+    fun cargarHistorial(unidadId: Int) {
+        // Se limpia primero para no mostrar el historial de otra unidad.
+        historial = emptyList()
+        viewModelScope.launch {
+            try {
+                historial = withContext(Dispatchers.IO) {
+                    RepositorioContenidos.historial(unidadId)
+                }
+            } catch (error: Exception) {
+                Log.e("UtpViewModel", "no se pudo cargar el historial", error)
+            }
+        }
     }
 
     // Traduce los errores del servidor a un texto que se entienda.

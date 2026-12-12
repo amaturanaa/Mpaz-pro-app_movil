@@ -70,3 +70,13 @@ INSERT INTO contenido_didactico (objetivo_id, titulo, explicacion_escrita, archi
 (2, 'Contamos hasta 100', 'Contamos de 1 en 1 y también de 10 en 10: 10, 20, 30...', 'audio/mat-2b-01.mp3', 'img/mat-2b-01.png', 'Ejemplo: 10, 20, 30, 40...', 'Cuenta en voz alta junto al audio.', 1, 'Material propio (ficticio)'),
 (3, 'Plantas y animales', 'Las plantas y los animales son seres vivos. Viven en distintos lugares.', 'audio/cna-2b-01.mp3', 'img/cna-2b-01.png', 'Ejemplo: el pez vive en el agua.', 'Mira las imágenes y escucha con atención.', 1, 'Material propio (ficticio)'),
 (4, 'Mi familia', 'Una familia son personas que se cuidan. Hay familias grandes y pequeñas.', 'audio/hgc-2b-01.mp3', 'img/hgc-2b-01.png', 'Ejemplo: en mi familia vivimos cuatro personas.', 'Escucha y cuenta cómo es tu familia.', 1, 'Material propio (ficticio)');
+
+
+--changeset mpaz:3
+-- Los códigos de los objetivos de ejemplo pasan al formato que valida la app
+-- (OA-XXX-00). Con el formato anterior, la UTP no podía editar esas unidades
+-- desde la app sin cambiarles antes el código.
+UPDATE objetivo_aprendizaje SET codigo = 'OA-LEN-01' WHERE codigo = 'LYC-2B-01';
+UPDATE objetivo_aprendizaje SET codigo = 'OA-MAT-01' WHERE codigo = 'MAT-2B-01';
+UPDATE objetivo_aprendizaje SET codigo = 'OA-CIE-01' WHERE codigo = 'CNA-2B-01';
+UPDATE objetivo_aprendizaje SET codigo = 'OA-HIS-01' WHERE codigo = 'HGC-2B-01';

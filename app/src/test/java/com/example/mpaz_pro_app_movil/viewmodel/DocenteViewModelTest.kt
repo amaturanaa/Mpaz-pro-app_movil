@@ -87,6 +87,28 @@ class DocenteViewModelTest {
     }
 
     @Test
+    fun alCargarBien_guardaEnElTelefonoYNoHayAviso() {
+        servidor(conAsignacion = true)
+
+        val viewModel = crearViewModel()
+
+        assertNull(viewModel.errorCarga)
+        // Lo que llegó del servidor queda guardado en Room
+        verify { AlmacenMpaz.guardarUnidades(any()) }
+        verify { AlmacenMpaz.guardarAsignaciones(any()) }
+    }
+
+    @Test
+    fun sinConexion_avisaEnLaPantalla() {
+        coEvery { api.asignaturas() } throws IOException("sin conexión")
+
+        val viewModel = crearViewModel()
+
+        assertEquals(MENSAJE_SIN_SERVIDOR, viewModel.errorCarga)
+    }
+
+
+    @Test
     fun elDocenteSoloVeLasUnidadesPublicadas() {
         servidor()
 
@@ -294,28 +316,64 @@ class DocenteViewModelTest {
     }
 
     // ---------- observaciones ----------
+    // Solo se puede comentar a un estudiante que rindió la prueba de la unidad:
+    // esos estudiantes salen del informe (EST-004 rindió la unidad 1).
+
+    // antesDeCargar: para preparar algo del servidor justo antes de pedir los informes.
+    private fun conInformeDeEST004(antesDeCargar: () -> Unit = {}): DocenteViewModel {
+        servidor(conAsignacion = true)
+        antesDeCargar()
+        coEvery { api.informe(5L) } returns listOf(
+            InformeApi(estudianteCodigo = "EST-004", intentosUsados = 1, mejorNota = 5.0, promedio = 5.0)
+        )
+        val viewModel = crearViewModel()
+        viewModel.cargarInformes()
+        esperarHasta { viewModel.informes.isNotEmpty() }
+        return viewModel
+    }
 
     @Test
-    fun alAbrir_cargaLasObservacionesDelServidor() {
-        servidor(conAsignacion = true)
-        coEvery { api.observaciones("EST-2B-014") } returns listOf(
-            ObservacionApi(id = 3L, objetivoId = 10L, texto = "Participa mucho", fecha = "2026-11-01")
-        )
+    fun estudiantesQueRindieron_salenDelInformeDeEsaUnidad() {
+        val viewModel = conInformeDeEST004()
 
-        val viewModel = crearViewModel()
+        assertEquals(listOf("EST-004"), viewModel.estudiantesQueRindieron(1))
+        // La unidad 2 no tiene informe: nadie la rindió
+        assertTrue(viewModel.estudiantesQueRindieron(2).isEmpty())
+    }
+
+    @Test
+    fun alCargarLosInformes_traeLasObservacionesDeQuienesRindieron() {
+        val viewModel = conInformeDeEST004 {
+            coEvery { api.observaciones("EST-004") } returns listOf(
+                ObservacionApi(id = 3L, objetivoId = 10L, texto = "Participa mucho", fecha = "2026-11-01")
+            )
+        }
         esperarHasta { viewModel.observaciones.isNotEmpty() }
 
         assertEquals(1, viewModel.observaciones.size)
+        assertEquals("EST-004", viewModel.observaciones[0].estudianteCodigo)
         assertEquals("Participa mucho", viewModel.observaciones[0].texto)
         assertEquals(1, viewModel.observaciones[0].unidadId)
     }
 
     @Test
-    fun agregarObservacion_siElEstudianteNoExiste_avisa() {
+    fun sinInformes_noHayObservaciones() {
         servidor(conAsignacion = true)
         val viewModel = crearViewModel()
 
-        assertEquals("El estudiante no existe.", viewModel.agregarObservacion(99, 1, "Hola"))
+        viewModel.cargarObservaciones()
+
+        assertTrue(viewModel.observaciones.isEmpty())
+    }
+
+    @Test
+    fun agregarObservacion_aUnEstudianteQueNoRindio_noSePermite() {
+        val viewModel = conInformeDeEST004()
+
+        assertEquals(
+            "Ese estudiante no ha rendido la prueba de esta unidad.",
+            viewModel.agregarObservacion("EST-999", 1, "Hola")
+        )
     }
 
     @Test
@@ -325,40 +383,38 @@ class DocenteViewModelTest {
 
         assertEquals(
             "Solo se puede comentar una unidad que ya fue asignada.",
-            viewModel.agregarObservacion(1, 1, "Hola")
+            viewModel.agregarObservacion("EST-004", 1, "Hola")
         )
     }
 
     @Test
     fun agregarObservacion_siElServidorLaAcepta_laEnviaSinEspaciosSobrantes() {
-        servidor(conAsignacion = true)
         val enviada = slot<ObservacionApi>()
         coEvery { api.crearObservacion(capture(enviada)) } returns ObservacionApi(id = 1L)
-        val viewModel = crearViewModel()
+        val viewModel = conInformeDeEST004()
 
-        val error = viewModel.agregarObservacion(1, 1, "  Muy buen trabajo  ")
+        val error = viewModel.agregarObservacion("EST-004", 1, "  Muy buen trabajo  ")
 
         assertNull(error)
-        assertEquals("EST-2B-014", enviada.captured.estudianteCodigo)
+        assertEquals("EST-004", enviada.captured.estudianteCodigo)
         assertEquals(10L, enviada.captured.objetivoId)
         assertEquals("Muy buen trabajo", enviada.captured.texto)
     }
 
     @Test
     fun agregarObservacion_siElServidorFalla_explicaElMotivo() {
-        servidor(conAsignacion = true)
-        val viewModel = crearViewModel()
+        val viewModel = conInformeDeEST004()
 
         coEvery { api.crearObservacion(any()) } throws errorHttp(400)
         assertEquals(
             "El servidor no aceptó la observación. Revisa que la unidad esté asignada.",
-            viewModel.agregarObservacion(1, 1, "Hola")
+            viewModel.agregarObservacion("EST-004", 1, "Hola")
         )
 
         coEvery { api.crearObservacion(any()) } throws IOException("sin conexión")
         assertEquals(
             "No se pudo guardar la observación. Revisa la conexión.",
-            viewModel.agregarObservacion(1, 1, "Hola")
+            viewModel.agregarObservacion("EST-004", 1, "Hola")
         )
     }
 }

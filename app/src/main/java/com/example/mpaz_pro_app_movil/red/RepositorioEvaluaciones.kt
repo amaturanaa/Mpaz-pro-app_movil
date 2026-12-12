@@ -1,9 +1,17 @@
 package com.example.mpaz_pro_app_movil.red
 
-// Datos fijos del estudiante de prueba: el mismo código y curso en toda la app.
+// Datos del estudiante que inició sesión.
+// El CÓDIGO viene en su token (cada cuenta tiene el suyo, ej: EST-004), así
+// sus intentos y notas no se mezclan con los de otro estudiante.
+// Si el token no trae código (por ejemplo, en las pruebas unitarias),
+// se usa el del estudiante de prueba.
+// El CURSO es el mismo para todos: el caso trabaja con un solo curso.
 object DatosEstudianteMpaz {
-    const val CODIGO = "EST-2B-001"
+    const val CODIGO_DE_PRUEBA = "EST-2B-001"
     const val CURSO = "2° Básico B"
+
+    val CODIGO: String
+        get() = Sesion.codigoEstudiante ?: CODIGO_DE_PRUEBA
 }
 
 // Lo que el estudiante ve al rendir: sin la alternativa correcta.

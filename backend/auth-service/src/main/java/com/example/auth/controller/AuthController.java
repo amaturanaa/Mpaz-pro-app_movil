@@ -27,9 +27,11 @@ public class AuthController {
     @Autowired
     private UserService userService;
 
-    // POST /auth/login  {email, password} -> {status, token}
+    // POST /auth/login  {email, password}
+    //   correcto   -> 200 {status: "ok", token}
+    //   incorrecto -> 401 {status: "error", token: "", message}
     @PostMapping("/login")
-    public Map<String, String> login(@RequestBody Map<String, String> request) {
+    public ResponseEntity<Map<String, String>> login(@RequestBody Map<String, String> request) {
         String email = request.get("email");
         String password = request.get("password");
         String token = userService.login(email, password);
@@ -38,11 +40,12 @@ public class AuthController {
         if (token == null) {
             resp.put("status", "error");
             resp.put("token", "");
-        } else {
-            resp.put("status", "ok");
-            resp.put("token", token);
+            resp.put("message", "Correo o contraseña incorrectos.");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(resp);
         }
-        return resp;
+        resp.put("status", "ok");
+        resp.put("token", token);
+        return ResponseEntity.ok(resp);
     }
 
     // POST /auth/register  {email, password, nombre} -> 201 {message}
@@ -85,7 +88,7 @@ public class AuthController {
                 request.get("claveNueva")));
     }
 
-    // Convierte los errores del servicio (400, 404, 409) en {message}
+    // Convierte los errores del servicio (400, 401, 404, 409) en {message}
     // con el código HTTP correcto, para que Postman y la app lean el motivo.
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, String>> manejarError(ResponseStatusException error) {
