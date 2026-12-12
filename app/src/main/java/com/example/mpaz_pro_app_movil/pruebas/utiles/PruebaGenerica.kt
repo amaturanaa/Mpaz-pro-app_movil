@@ -180,6 +180,8 @@ fun PruebaGenerica(config: ConfiguracionPrueba) {
                     null -> "No se pudo enviar la prueba. Revisa la conexión e inténtalo de nuevo."
                     else -> "El servidor tuvo un problema. Inténtalo de nuevo."
                 }
+            } finally {
+                enviando = false
             }
         }
     }
