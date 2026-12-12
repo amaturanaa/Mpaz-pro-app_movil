@@ -12,6 +12,7 @@ Desarrollo de Aplicaciones Móviles, Duoc UC. Grupo 03.
 |---|
 | Alejandro Maturana |
 | Sofía Mellado |
+
 ## Descripción del proyecto
 
 Hoy el colegio trabaja los contenidos de Segundo Básico con guías impresas que
