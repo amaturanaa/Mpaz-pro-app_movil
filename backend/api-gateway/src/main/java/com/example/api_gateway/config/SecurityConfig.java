@@ -49,6 +49,14 @@ public class SecurityConfig {
                         .pathMatchers("/auth/**").permitAll()
                         .pathMatchers("/admin/**").hasRole("UTP")
                         // Consultar contenidos: cualquier perfil
+                        .pathMatchers("/admin/**").hasRole("UTP")
+                        // Los cambios de estado solo entran por admin-service
+                        // (POST /admin/aprobaciones), que los deja en el historial.
+                        // Llamar el PATCH directo se saltaría ese registro.
+                        // admin-service habla con contenidos por la red interna,
+                        // sin pasar por aquí, así que esto no lo bloquea.
+                        .pathMatchers(HttpMethod.PATCH, "/unidades/*/estado", "/objetivos/*/estado")
+                        .denyAll()
                         .pathMatchers(HttpMethod.GET, RUTAS_CONTENIDOS)
                         .hasAnyRole("UTP", "DOCENTE", "ESTUDIANTE")
                         // Crear, editar o borrar contenidos: solo UTP
