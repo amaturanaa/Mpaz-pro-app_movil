@@ -9,7 +9,6 @@ import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
-import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.DELETE
@@ -80,8 +79,26 @@ data class ContenidoApi(
     val responsableOrigen: String?
 )
 
-// Cuerpo del PATCH que cambia el estado: {"estado": "En revisión"}
-data class CambioEstado(val estado: String)
+// Cuerpo del POST /admin/aprobaciones: pide un cambio de estado.
+// tipo: "UNIDAD" u "OBJETIVO"; estado: el nuevo ("En revisión", "Publicado"...).
+data class SolicitudAprobacion(
+    val tipo: String,
+    val referenciaId: Long,
+    val estado: String,
+    val observacion: String? = null
+)
+
+// Una fila del historial de aprobaciones (admin-service).
+data class HistorialApi(
+    val id: Long? = null,
+    val tipo: String? = null,
+    val referenciaId: Long? = null,
+    val estadoAnterior: String? = null,
+    val estadoNuevo: String? = null,
+    val responsableUtp: String? = null,
+    val observacion: String? = null,
+    val fechaHora: String? = null
+)
 
 // ---- Sesión: guarda el token mientras la app está abierta ----
 object Sesion {
@@ -147,11 +164,16 @@ interface ApiMpaz {
     @PUT("unidades/{id}")
     suspend fun actualizarUnidad(@Path("id") id: Long, @Body unidad: UnidadApi): UnidadApi
 
-    @PATCH("unidades/{id}/estado")
-    suspend fun cambiarEstadoUnidad(
-        @Path("id") id: Long,
-        @Body cuerpo: CambioEstado
-    ): UnidadApi
+    // Cambios de estado: pasan por admin-service, que los aplica en
+    // contenidos-service y deja registro de quién lo hizo y cuándo.
+    @POST("admin/aprobaciones")
+    suspend fun cambiarEstado(@Body solicitud: SolicitudAprobacion): HistorialApi
+
+    @GET("admin/historial")
+    suspend fun historial(
+        @Query("tipo") tipo: String,
+        @Query("referenciaId") referenciaId: Long
+    ): List<HistorialApi>
 
     // Objetivos de aprendizaje
     @GET("objetivos")

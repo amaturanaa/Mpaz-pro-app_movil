@@ -205,18 +205,49 @@ class RepositorioContenidosTest {
         coVerify(exactly = 0) { api.actualizarContenido(any(), any()) }
     }
 
-    // ---------- cambiarEstado ----------
+    // ---------- cambiarEstado (pasa por admin-service) ----------
 
     @Test
-    fun cambiarEstado_enviaElTextoDelNuevoEstado() = runTest {
-        coEvery {
-            api.cambiarEstadoUnidad(5L, CambioEstado("En revisión"))
-        } returns unidadApi(id = 5L)
+    fun cambiarEstado_loPideAAdminConElTextoDelNuevoEstado() = runTest {
+        val enviada = slot<SolicitudAprobacion>()
+        coEvery { api.cambiarEstado(capture(enviada)) } returns HistorialApi(id = 1L)
 
         RepositorioContenidos.cambiarEstado(5, EstadoUnidad.EN_REVISION)
 
-        coVerify(exactly = 1) {
-            api.cambiarEstadoUnidad(5L, CambioEstado("En revisión"))
-        }
+        assertEquals(
+            SolicitudAprobacion(tipo = "UNIDAD", referenciaId = 5L, estado = "En revisión"),
+            enviada.captured
+        )
+    }
+
+    // ---------- historial ----------
+
+    @Test
+    fun historial_traduceCadaCambioConFechaYHoraLegibles() = runTest {
+        coEvery { api.historial("UNIDAD", 5L) } returns listOf(
+            HistorialApi(
+                id = 2L,
+                estadoAnterior = "Borrador",
+                estadoNuevo = "En revisión",
+                responsableUtp = "utp@mpaz.cl",
+                fechaHora = "2026-12-11T21:30:15"
+            ),
+            HistorialApi(id = 1L, estadoNuevo = "Borrador")
+        )
+
+        val historial = RepositorioContenidos.historial(5)
+
+        assertEquals(
+            listOf(
+                CambioDeEstado("Borrador", "En revisión", "utp@mpaz.cl", "11/12/2026 21:30"),
+                CambioDeEstado("", "Borrador", "desconocido", "")
+            ),
+            historial
+        )
+    }
+
+    @Test
+    fun fechaYHora_sinHora_muestraSoloLaFecha() {
+        assertEquals("11/12/2026", RepositorioContenidos.fechaYHora("2026-12-11"))
     }
 }

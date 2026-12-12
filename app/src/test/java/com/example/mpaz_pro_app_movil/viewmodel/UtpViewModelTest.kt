@@ -4,7 +4,8 @@ import com.example.mpaz_pro_app_movil.datos.model.EstadoUnidad
 import com.example.mpaz_pro_app_movil.datos.model.Pregunta
 import com.example.mpaz_pro_app_movil.datos.repositorio.AlmacenMpaz
 import com.example.mpaz_pro_app_movil.red.AsignaturaApi
-import com.example.mpaz_pro_app_movil.red.CambioEstado
+import com.example.mpaz_pro_app_movil.red.HistorialApi
+import com.example.mpaz_pro_app_movil.red.SolicitudAprobacion
 import com.example.mpaz_pro_app_movil.red.PreguntaApi
 import com.example.mpaz_pro_app_movil.red.PreguntaConAlternativasApi
 import com.example.mpaz_pro_app_movil.red.PreguntaRequestApi
@@ -377,22 +378,23 @@ class UtpViewModelTest {
     @Test
     fun cambiarEstado_conPreguntasYServidorConforme_avanzaDeEstado() {
         servidorConUnaUnidad("Borrador", conPregunta = true)
-        coEvery {
-            api.cambiarEstadoUnidad(1L, CambioEstado("En revisión"))
-        } returns unidadApi(id = 1L, estado = "En revisión")
+        val solicitud = SolicitudAprobacion(tipo = "UNIDAD", referenciaId = 1L, estado = "En revisión")
+        coEvery { api.cambiarEstado(solicitud) } returns HistorialApi(id = 1L)
+        coEvery { api.historial("UNIDAD", 1L) } returns emptyList()
         val viewModel = crearViewModel()
 
         val error = viewModel.cambiarEstado(1, EstadoUnidad.EN_REVISION)
 
         assertNull(error)
         assertEquals(EstadoUnidad.EN_REVISION, viewModel.unidadPorId(1)?.estado)
-        coVerify(exactly = 1) { api.cambiarEstadoUnidad(1L, CambioEstado("En revisión")) }
+        // El cambio va a admin-service, que lo deja en el historial
+        coVerify(exactly = 1) { api.cambiarEstado(solicitud) }
     }
 
     @Test
     fun cambiarEstado_siElServidorLoRechaza_noCambiaEnLaPantalla() {
         servidorConUnaUnidad("Borrador", conPregunta = true)
-        coEvery { api.cambiarEstadoUnidad(1L, any()) } throws errorHttp(409)
+        coEvery { api.cambiarEstado(any()) } throws errorHttp(409)
         val viewModel = crearViewModel()
 
         val error = viewModel.cambiarEstado(1, EstadoUnidad.EN_REVISION)
@@ -404,7 +406,8 @@ class UtpViewModelTest {
     @Test
     fun cambiarEstado_siNoSePuedeGuardarEnElTelefono_avisa() {
         servidorConUnaUnidad("Publicado")
-        coEvery { api.cambiarEstadoUnidad(1L, any()) } returns unidadApi(id = 1L)
+        coEvery { api.cambiarEstado(any()) } returns HistorialApi(id = 1L)
+        coEvery { api.historial("UNIDAD", 1L) } returns emptyList()
         val viewModel = crearViewModel()
         every { AlmacenMpaz.guardarUnidades(any()) } returns false
 
@@ -412,5 +415,39 @@ class UtpViewModelTest {
             "No se pudo guardar en el teléfono.",
             viewModel.cambiarEstado(1, EstadoUnidad.DESHABILITADO)
         )
+    }
+
+    // ---------- historial de cambios de estado ----------
+
+    @Test
+    fun cargarHistorial_traeLosCambiosDeLaUnidad() {
+        servidorConUnaUnidad("En revisión")
+        coEvery { api.historial("UNIDAD", 1L) } returns listOf(
+            HistorialApi(
+                estadoAnterior = "Borrador",
+                estadoNuevo = "En revisión",
+                responsableUtp = "utp@mpaz.cl",
+                fechaHora = "2026-12-11T21:30:15"
+            )
+        )
+        val viewModel = crearViewModel()
+
+        viewModel.cargarHistorial(1)
+        esperarHasta { viewModel.historial.isNotEmpty() }
+
+        assertEquals("Borrador", viewModel.historial[0].anterior)
+        assertEquals("En revisión", viewModel.historial[0].nuevo)
+        assertEquals("utp@mpaz.cl", viewModel.historial[0].responsable)
+    }
+
+    @Test
+    fun cargarHistorial_siElServidorFalla_quedaVacio() {
+        servidorConUnaUnidad("Borrador")
+        coEvery { api.historial(any(), any()) } throws IOException("sin conexión")
+        val viewModel = crearViewModel()
+
+        viewModel.cargarHistorial(1)
+
+        assertTrue(viewModel.historial.isEmpty())
     }
 }

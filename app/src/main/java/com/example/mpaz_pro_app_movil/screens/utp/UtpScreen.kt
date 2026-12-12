@@ -147,9 +147,12 @@ fun UtpScreen(
             is VistaUtp.Detalle -> {
                 val unidad = viewModel.unidadPorId(vistaActual.id)
                 if (unidad != null) {
+                    // Al abrir la unidad se pide su historial de cambios de estado.
+                    LaunchedEffect(unidad.id) { viewModel.cargarHistorial(unidad.id) }
                     DetalleUnidadUtp(
                         unidad = unidad,
                         preguntas = viewModel.preguntasDe(unidad.id),
+                        historial = viewModel.historial,
                         puedeEditar = viewModel.puedeEditarse(unidad),
                         siguienteIdPregunta = viewModel.siguienteIdPregunta(),
                         onVolver = { unidadAbiertaId = null },

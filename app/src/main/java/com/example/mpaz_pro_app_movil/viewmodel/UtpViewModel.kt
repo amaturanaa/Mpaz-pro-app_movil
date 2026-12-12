@@ -17,6 +17,10 @@ import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 import java.io.IOException
 import com.example.mpaz_pro_app_movil.red.RepositorioPruebas
+import com.example.mpaz_pro_app_movil.red.CambioDeEstado
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 
 // VIEWMODEL DEL PERFIL UTP
@@ -159,7 +163,28 @@ class UtpViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         AlmacenMpaz.unidades[posicion] = unidad.copy(estado = nuevo)
+        // El cambio quedó en el historial: se vuelve a pedir para mostrarlo.
+        cargarHistorial(unidadId)
         return if (AlmacenMpaz.guardarUnidades(getApplication())) null else mensajeNoGuardo
+    }
+
+    // Historial de cambios de estado de la unidad abierta (admin-service):
+    // de qué estado a cuál, quién lo hizo y cuándo.
+    var historial: List<CambioDeEstado> by mutableStateOf(emptyList())
+        private set
+
+    fun cargarHistorial(unidadId: Int) {
+        // Se limpia primero para no mostrar el historial de otra unidad.
+        historial = emptyList()
+        viewModelScope.launch {
+            try {
+                historial = withContext(Dispatchers.IO) {
+                    RepositorioContenidos.historial(unidadId)
+                }
+            } catch (error: Exception) {
+                Log.e("UtpViewModel", "no se pudo cargar el historial", error)
+            }
+        }
     }
 
     // Traduce los errores del servidor a un texto que se entienda.
