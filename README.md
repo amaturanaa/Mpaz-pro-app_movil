@@ -3,8 +3,8 @@
 Aplicación móvil Android de apoyo didáctico para estudiantes de Segundo Básico
 de la Escuela Escritora Marcela Paz (San Bernardo).
 
-Proyecto de la Evaluación Parcial 4 de la asignatura DSY1105 Desarrollo de
-Aplicaciones Móviles, Duoc UC.
+Proyecto de la Evaluación Final Transversal (EFT) de la asignatura DSY1105
+Desarrollo de Aplicaciones Móviles, Duoc UC. Grupo 03.
 
 ## Integrantes
 
@@ -12,7 +12,6 @@ Aplicaciones Móviles, Duoc UC.
 |---|
 | Alejandro Maturana |
 | Sofía Mellado |
-
 ## Descripción del proyecto
 
 Hoy el colegio trabaja los contenidos de Segundo Básico con guías impresas que
@@ -41,6 +40,10 @@ reemplaza la labor ni la evaluación del docente.
 
 ## Perfiles de usuario
 
+El caso define tres perfiles, cada uno con privilegios distintos. Los permisos
+se revisan en el API Gateway con el rol que viene dentro del token JWT (ver
+[Permisos por perfil](#permisos-por-perfil)).
+
 ### Jefatura UTP
 
 - Crea y edita unidades con su código OA, objetivo de aprendizaje, explicación
@@ -48,6 +51,8 @@ reemplaza la labor ni la evaluación del docente.
 - Crea y elimina las preguntas de cada unidad (cuatro alternativas, una correcta).
 - Controla el estado de cada unidad: Borrador, En revisión, Autorizado,
   Publicado y Deshabilitado.
+- Ve el **historial de cambios de estado** de cada unidad: de qué estado a cuál,
+  quién lo hizo y cuándo.
 - Filtra las unidades por asignatura.
 
 ### Docente
@@ -58,18 +63,20 @@ reemplaza la labor ni la evaluación del docente.
   de esa unidad.
 - Decide si el estudiante puede revisar sus respuestas al terminar la prueba.
 - Decide si se avisa o no al curso. Cuando se avisa, se envía una notificación.
-- Revisa el informe de intentos, notas y promedio, visible solo para este perfil.
-- Registra observaciones pedagógicas por estudiante.
+- Revisa el informe de intentos y notas por estudiante, visible solo para este
+  perfil.
+- Registra observaciones pedagógicas: elige la unidad y la app muestra solo a
+  los estudiantes que rindieron esa prueba.
 
 ### Estudiante
 
-- Ingresa a su perfil de prueba.
+- Crea su propia cuenta desde la pantalla de registro.
 - Ve solo las unidades que el docente le asignó, dentro de cada asignatura. Una
   unidad publicada por la UTP que todavía no fue asignada no aparece.
 - Lee las explicaciones de cada asignatura y las escucha en voz alta.
 - Rinde la prueba de cada unidad asignada, formada por las preguntas que creó la
-  UTP, dentro de los intentos permitidos. Las pruebas aparecen agrupadas por
-  asignatura.
+  UTP, dentro de los intentos permitidos y solo entre las fechas que definió el
+  docente. Las pruebas aparecen agrupadas por asignatura.
 - Recibe su nota en escala de 1,0 a 7,0. La opción de revisar las respuestas
   aparece solo si el docente la habilitó al asignar la unidad.
 - Realiza una actividad con la cámara en Ciencias Naturales (animales).
@@ -90,56 +97,84 @@ Son datos ficticios, solo para probar la aplicación.
 | Estudiante | `estudiante@mpaz.cl` | `123456` |
 
 Estas cuentas las crea el `auth-service` la primera vez que arranca (si no
-existen). Para que el login funcione, el backend debe estar corriendo (ver
+existen). Las cuentas que se registran desde la app son siempre de estudiante.
+Cada estudiante tiene un **código propio** (por ejemplo `EST-004`), que viaja en
+su token: así sus intentos y notas no se mezclan con los de otro, y el docente
+ve solo el código, nunca el nombre ni el correo.
+
+Para que el login funcione, el backend debe estar corriendo (ver
 [Backend](#backend-microservicios)).
 
 ## Funcionalidades implementadas
 
 - **Inicio de sesión contra el backend** (`POST /auth/login`) con redirección
-  según el perfil de la cuenta y cierre de sesión. La sesión se mantiene al
-  girar el teléfono.
-- **Contraseñas cifradas** en el backend (hash en `auth-service`); la app nunca
-  las guarda.
+  según el perfil de la cuenta y cierre de sesión. El login distingue tres
+  casos con mensajes distintos: clave incorrecta, sin conexión y error del
+  servidor.
+- **Registro de cuentas** (`POST /auth/register`): nombre, correo, contraseña y
+  confirmación, con validación en la app y en el backend (correo repetido →
+  409).
+- **Recuperar contraseña** (`POST /auth/recuperar`): genera una contraseña
+  temporal, la guarda con hash y la muestra en pantalla (los usuarios son
+  ficticios, no hay un correo real donde enviarla).
+- **Mi perfil** (`GET` y `PUT /auth/perfil`): muestra el rol y el correo, y
+  permite cambiar el nombre y la contraseña (exige la contraseña actual). El
+  nombre aparece en el saludo de los tres paneles.
+- **Sesión que no se pierde**: se mantiene al girar el teléfono y también cuando
+  Android cierra la app en segundo plano para liberar memoria.
 - **Navegación** entre pantallas: barra inferior, menú lateral y botón para volver.
 - **Formularios con validación por campo**, ícono, indicador de campo correcto y
-  mensaje de error visible: unidad, pregunta, asignación y observación. Los
-  campos de fecha se formatean solos (`dd/mm/aaaa`).
-- **Validaciones centralizadas** en un solo objeto (`Validador`) y en `Fechas`,
+  mensaje de error visible: unidad, pregunta, asignación, observación, registro,
+  recuperar contraseña y Mi perfil. Los campos de fecha se formatean solos
+  (`dd/mm/aaaa`).
+- **Validaciones centralizadas** en `Validador`, `ValidadorCuenta` y `Fechas`,
   separadas de los componentes visuales.
 - **Gestión de unidades y preguntas** con control de estados de publicación,
   guardadas en los microservicios `contenidos-service` y `actividades-service`.
+- **Historial de aprobaciones**: cada cambio de estado pasa por `admin-service`,
+  que lo aplica y deja registro de quién lo hizo y cuándo.
 - **Asignación de unidades** con fechas, máximo de intentos y permiso para
   revisar respuestas, guardadas en `progreso-service`.
 - **Pruebas por unidad** generadas con las preguntas de la UTP, con intentos
-  limitados, nota en escala chilena y revisión de respuestas.
-- **Informe pedagógico** reservado al perfil docente.
+  limitados, nota en escala chilena y revisión de respuestas. Una prueba fuera
+  de sus fechas aparece como "No disponible" y no se abre.
+- **Informe pedagógico** y observaciones reservados al perfil docente.
 - **API externa (Wikipedia)**: tarjeta "Conectando aprendo" en el perfil del
   estudiante.
-- **Persistencia local con Room** como copia de los datos del servidor.
+- **Persistencia local con Room**: lo que llega del servidor se guarda en el
+  teléfono. Si después el servidor no responde, se muestran esos datos con un
+  aviso y un botón **Reintentar**.
 - **Animaciones**: transición entre el inicio de sesión y cada panel, entre las
   pestañas de los tres perfiles y entre la lista, el detalle y la edición de
   unidades de la UTP. También hay animaciones en los mensajes de error, en los
-  íconos de los formularios y en la barra de progreso de la actividad con cámara.
+  íconos de los formularios, en los campos de cambio de contraseña de Mi perfil
+  y en la barra de progreso de la actividad con cámara.
 - **Recursos nativos** del dispositivo (ver más abajo).
-- **Pruebas unitarias** de la lógica (176 pruebas, 96 % de cobertura).
+- **Programación orientada a objetos** (ver más abajo).
+- **Pruebas unitarias** de la lógica: 249 pruebas, 95 % de cobertura.
 
 ### Reglas que la aplicación hace cumplir
 
 | Regla | Dónde se aplica |
 |---|---|
 | Una unidad sin preguntas no puede pasar a revisión | UTP |
-| Los estados siguen el orden Borrador → En revisión → Autorizado → Publicado → Deshabilitado; no se pueden saltar pasos | UTP |
-| Una unidad publicada no se puede editar ni cambiar sus preguntas | UTP |
+| Los estados siguen el orden Borrador → En revisión → Autorizado → Publicado → Deshabilitado; no se pueden saltar pasos | UTP y backend |
+| Toda unidad nueva parte en Borrador | Backend |
+| Una unidad publicada no se puede editar ni cambiar sus preguntas | UTP y backend |
 | El código OA debe tener el formato `OA-XXX-00` y no puede repetirse | UTP |
+| Los cambios de estado quedan registrados en el historial (no se pueden hacer por fuera de `admin-service`) | Backend |
 | Solo se pueden asignar unidades publicadas | Docente |
 | Solo se puede asignar una unidad que tenga prueba con preguntas | Docente |
 | No se puede asignar la misma unidad dos veces al mismo curso | Docente |
 | La fecha de término no puede ser anterior a la de inicio ni a la de hoy | Docente |
 | El máximo de intentos va de 1 a 3 | Docente |
 | El estudiante solo ve las unidades que fueron asignadas | Estudiante |
-| Cuando el estudiante agota sus intentos, no puede volver a rendir la prueba | Estudiante |
-| Solo se puede comentar una unidad que ya fue asignada | Docente |
-| Los informes solo se ven en el perfil docente y muestran códigos de estudiante, nunca nombres ni RUT | Docente |
+| Una prueba solo se rinde entre su fecha de inicio y la de término | Estudiante y backend |
+| Cuando el estudiante agota sus intentos, no puede volver a rendir la prueba | Estudiante y backend |
+| Solo se puede comentar una unidad que ya fue asignada, y solo a un estudiante que rindió su prueba | Docente |
+| Los informes solo se ven en el perfil docente y muestran códigos de estudiante, nunca nombres ni RUT | Docente y backend |
+| Las cuentas registradas desde la app son siempre de estudiante | Backend |
+| Cada persona solo puede ver y cambiar su propio perfil (el correo sale del token) | Backend |
 
 ### Límites de los campos de texto
 
@@ -151,6 +186,32 @@ existen). Para que el login funcione, el backend debe estar corriendo (ver
 | Ejemplo | 5 a 200 caracteres |
 | Pregunta | 10 a 150 caracteres |
 | Alternativa | 1 a 60 caracteres |
+| Observación del docente | 10 a 200 caracteres |
+| Nombre de la cuenta | 3 a 60 caracteres |
+| Contraseña | 6 a 30 caracteres, sin espacios |
+
+## Programación orientada a objetos
+
+La cuenta de quien inició sesión se representa con una **clase abstracta** y
+una subclase por perfil (`app/.../auth/Cuenta.kt`):
+
+| Clase | Qué define |
+|---|---|
+| `Cuenta` (abstracta) | Correo y nombre; `abstract val rol`, `abstract val emoji`, `abstract fun descripcion()` y `open fun saludo()` |
+| `CuentaAlumno` | Sobrescribe `saludo()` con un mensaje para niños ("¡Hola, Beto! Sigue aprendiendo ⭐") |
+| `CuentaDocente` | Usa el saludo de la clase padre |
+| `CuentaUtp` | Usa el saludo de la clase padre |
+
+- **Herencia y polimorfismo:** `MainActivity` y `PerfilScreen` trabajan con una
+  variable de tipo `Cuenta` y llaman a `saludo()`, `emoji` y `descripcion()` sin
+  preguntar qué subclase es. `Cuenta.desdeBackend(...)` crea la subclase que
+  corresponde al rol que entrega el servidor.
+- **Clase sellada:** `ResultadoLogin` (`Correcto`, `CredencialesIncorrectas`,
+  `SinConexion`, `ErrorDelServidor`) obliga a la pantalla de login a tratar cada
+  caso con un `when`.
+- **Excepciones propias:** `SinSesionException` y
+  `ClaveActualIncorrectaException`. El ViewModel las convierte en mensajes
+  claros para la persona.
 
 ## Recursos nativos
 
@@ -169,20 +230,53 @@ aplicación de cámara instalada en el teléfono y entrega la foto mediante un
 
 La carpeta `backend/` contiene los microservicios Spring Boot que usa la app.
 Todo el tráfico pasa por el **API Gateway** (`http://localhost:9090`), que
-redirige cada ruta al servicio que corresponde. Cada servicio tiene su propia
-base de datos MySQL y sus tablas se crean con **Liquibase**.
+revisa el token y redirige cada ruta al servicio que corresponde. Cada servicio
+tiene su propia base de datos MySQL. Las tablas de `contenidos-service`,
+`actividades-service`, `progreso-service` y `admin-service` se crean con
+**Liquibase**; `auth-service` usa una sola tabla (`users`) que crea JPA
+(`ddl-auto=update`).
 
-| Servicio | Puerto | Base de datos | Rutas en el gateway |
+| Servicio | Puerto interno | Base de datos | Rutas en el gateway |
 |---|---|---|---|
-| `api-gateway` | 9090 | — | Punto de entrada de la app |
+| `api-gateway` | 9090 (único puerto abierto al PC) | — | Punto de entrada de la app |
 | `auth-service` | 9094 | `bd_users` | `/auth/**` |
 | `contenidos-service` | 9096 | `bd_contenidos` | `/asignaturas/**`, `/unidades/**`, `/objetivos/**`, `/contenidos/**` |
 | `actividades-service` | 9097 | `bd_actividades` | `/desafios/**`, `/pruebas/**`, `/preguntas/**` |
 | `progreso-service` | 9098 | `bd_progreso` | `/asignaciones/**`, `/progreso/**`, `/informes/**`, `/observaciones/**`, `/intentos/**` |
 | `admin-service` | 9099 | `bd_admin` | `/admin/**` |
 
-La seguridad usa **JWT**: el login entrega un token con el rol del usuario y la
-app lo envía en cada petición con el encabezado `Authorization: Bearer <token>`.
+**Seguridad:**
+
+- Solo el gateway (9090) y MySQL (3307, para revisar las tablas) publican un
+  puerto. Los microservicios se hablan entre ellos por la red interna de
+  Docker, así que nadie puede llamarlos directamente saltándose el gateway.
+- La seguridad usa **JWT**: el login entrega un token con el rol del usuario (y
+  el código, si es estudiante) y la app lo envía en cada petición con el
+  encabezado `Authorization: Bearer <token>`.
+- Las contraseñas se guardan con hash en `auth-service`; la app nunca las guarda.
+- Los contenedores usan la hora de Chile, para que las fechas de disponibilidad
+  de las pruebas coincidan con el día chileno.
+- Los errores devuelven el motivo (`message`), por ejemplo por qué un cambio de
+  estado no está permitido.
+
+### Permisos por perfil
+
+Reglas del gateway (`api-gateway/.../config/SecurityConfig.java`). Se revisan en
+orden y se usa la primera que calza.
+
+| Rutas | UTP | Docente | Estudiante |
+|---|---|---|---|
+| `/auth/**` (login, registro, recuperar, perfil) | ✅ | ✅ | ✅ |
+| `/admin/**` (cambios de estado e historial) | ✅ | ❌ | ❌ |
+| Consultar contenidos y actividades (GET) | ✅ | ✅ | ✅ |
+| Crear, editar o borrar contenidos y actividades | ✅ | ❌ | ❌ |
+| Cambiar un estado directamente (`PATCH .../estado`) | ❌ | ❌ | ❌ |
+| `/observaciones/**` | ❌ | ✅ | ❌ |
+| Informes (`GET /informes/**`) | ❌ | ✅ | ❌ |
+| Rendir una prueba (`POST /asignaciones/{id}/intentos`) | ❌ | ❌ | ✅ |
+| Revisar un intento (`GET /intentos/**`) | ❌ | ❌ | ✅ |
+| Consultar asignaciones y avance (GET) | ✅ | ✅ | ✅ |
+| Crear, editar o borrar asignaciones | ❌ | ✅ | ❌ |
 
 ### Endpoints de los microservicios
 
@@ -192,8 +286,11 @@ Todas las rutas se llaman a través del gateway (`http://localhost:9090`).
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| POST | `/auth/login` | Valida correo y contraseña y devuelve el token JWT |
-| POST | `/auth/register` | Registra un usuario nuevo |
+| POST | `/auth/login` | Valida correo y contraseña y devuelve el token JWT (401 si no calzan) |
+| POST | `/auth/register` | Registra una cuenta de estudiante: `{nombre, email, password}` (201; 409 si el correo ya existe) |
+| POST | `/auth/recuperar` | Genera una contraseña temporal: `{email}` (404 si la cuenta no existe) |
+| GET | `/auth/perfil` | Datos de la cuenta del token: `{email, nombre, role}` |
+| PUT | `/auth/perfil` | Cambia el nombre y, si se envía `claveNueva`, la contraseña (exige `claveActual`; 401 si es incorrecta) |
 
 **contenidos-service**
 
@@ -201,12 +298,12 @@ Todas las rutas se llaman a través del gateway (`http://localhost:9090`).
 |---|---|---|
 | GET, POST | `/asignaturas` | Lista y crea asignaturas |
 | GET, PUT, DELETE | `/asignaturas/{id}` | Consulta, edita o elimina una asignatura |
-| GET, POST | `/unidades` | Lista y crea unidades |
-| GET, PUT, DELETE | `/unidades/{id}` | Consulta, edita o elimina una unidad |
-| PATCH | `/unidades/{id}/estado` | Cambia el estado de la unidad (flujo de publicación) |
+| GET, POST | `/unidades` | Lista y crea unidades (siempre en Borrador) |
+| GET, PUT, DELETE | `/unidades/{id}` | Consulta, edita o elimina una unidad (409 si está publicada) |
+| PATCH | `/unidades/{id}/estado` | Cambia el estado. Solo lo usa `admin-service` por la red interna; el gateway lo bloquea |
 | GET, POST | `/objetivos` | Lista y crea objetivos de aprendizaje |
 | GET, PUT, DELETE | `/objetivos/{id}` | Consulta, edita o elimina un objetivo |
-| PATCH | `/objetivos/{id}/estado` | Cambia el estado del objetivo |
+| PATCH | `/objetivos/{id}/estado` | Cambia el estado. Solo lo usa `admin-service` por la red interna; el gateway lo bloquea |
 | GET | `/objetivos/{id}/exists` | Comprueba que el objetivo existe |
 | GET, POST | `/contenidos` | Lista y crea contenidos didácticos |
 | GET, PUT, DELETE | `/contenidos/{id}` | Consulta, edita o elimina un contenido |
@@ -228,8 +325,8 @@ Todas las rutas se llaman a través del gateway (`http://localhost:9090`).
 |---|---|---|
 | GET, POST | `/asignaciones` | Lista y crea asignaciones de una unidad a un curso |
 | GET, PUT, DELETE | `/asignaciones/{id}` | Consulta, edita o elimina una asignación |
-| POST | `/asignaciones/{id}/intentos` | Registra un intento de prueba del estudiante |
-| GET | `/intentos/{id}` | Revisión de un intento |
+| POST | `/asignaciones/{id}/intentos` | Registra y califica un intento (400 fuera de fecha, 409 sin intentos) |
+| GET | `/intentos/{id}` | Revisión de un intento (solo el estudiante que lo rindió) |
 | GET | `/progreso/estudiantes/{codigo}/avance` | Avance del estudiante (intentos, mejor nota, promedio) |
 | GET | `/informes/asignaciones/{id}` | Informe de una asignación para el docente |
 | GET, POST | `/observaciones` | Lista y crea observaciones del docente |
@@ -238,32 +335,34 @@ Todas las rutas se llaman a través del gateway (`http://localhost:9090`).
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| POST | `/admin/aprobaciones` | Registra una aprobación de la UTP |
-| GET | `/admin/historial` | Historial de aprobaciones |
+| POST | `/admin/aprobaciones` | Cambia el estado de una unidad u objetivo: `{tipo, referenciaId, estado, observacion}`. Lo aplica en `contenidos-service` y lo guarda en el historial con el correo de la UTP |
+| GET | `/admin/historial` | Historial de cambios, el más reciente primero (filtros opcionales `tipo` y `referenciaId`) |
 
 ### Ejecutar el backend
 
-Requisitos: **Docker Desktop** y **JDK 17 o superior**.
+Requisitos: **Docker Desktop** y **JDK 21**.
 
-1. Generar el `.jar` de cada servicio. Desde la carpeta `backend`, en
-   PowerShell, repetir para `api-gateway`, `auth-service`, `contenidos-service`,
-   `actividades-service`, `progreso-service` y `admin-service`:
+En Windows, desde la carpeta `backend`, un solo script compila los 6 servicios
+y levanta todo con Docker Compose (MySQL incluido):
+
+```powershell
+cd backend
+.\build-all.bat
+```
+
+También se puede hacer a mano: generar el `.jar` de cada servicio
+(`api-gateway`, `auth-service`, `contenidos-service`, `actividades-service`,
+`progreso-service` y `admin-service`) y después levantar Docker Compose:
 
 ```powershell
 cd backend\auth-service
 .\mvnw clean package -DskipTests -s ..\configuracion-maven\settings.xml
 cd ..
-```
-
-2. Levantar todo con Docker Compose (MySQL incluido, puerto 3307 en el PC):
-
-```powershell
-cd backend
 docker compose up -d --build
 ```
 
-3. Comprobar que los contenedores estén arriba con `docker compose ps`. El
-   gateway queda en `http://localhost:9090`.
+Comprobar que los 7 contenedores estén arriba con `docker compose ps`. El
+gateway queda en `http://localhost:9090`.
 
 Para detener los servicios: `docker compose stop`. Para borrar también los
 datos de MySQL: `docker compose down -v`.
@@ -294,19 +393,24 @@ lógica en `RepositorioWikipedia` y `ConocimientoViewModel`, y la tarjeta en
 ## Persistencia de datos
 
 La fuente de los datos es el backend (MySQL). Además, la app guarda una copia en
-una base de datos **Room** (SQLite), `BaseDatosMpaz`, versión 3, para no
-perder lo cargado:
+una base de datos **Room** (SQLite), `BaseDatosMpaz`, versión 4. Cada vez que
+los paneles de UTP y Docente cargan desde el servidor, la copia se actualiza.
+Si después el servidor no responde, la app muestra esos datos con un aviso.
 
 | Tabla | Contenido |
 |---|---|
-| `usuarios` | Cuentas de acceso |
 | `unidades` | Unidades didácticas y su estado |
 | `preguntas` | Preguntas de cada unidad |
 | `asignaciones` | Unidad asignada a un curso, con fechas, máximo de intentos y permiso para revisar respuestas |
-| `observaciones` | Comentarios del docente sobre un estudiante |
+| `observaciones` | Comentarios del docente (hoy se leen siempre del servidor) |
 
-Los intentos usados y las notas de las pruebas del estudiante se guardan en
-`SharedPreferences`, un archivo por unidad, además de enviarse al backend.
+La versión 4 borró la tabla `usuarios` del login local antiguo: el inicio de
+sesión lo hace `auth-service`, así que el teléfono no guarda cuentas ni
+contraseñas. Las migraciones conservan los datos de las versiones anteriores.
+
+La configuración de cada prueba (máximo de intentos y si se pueden revisar las
+respuestas) queda también como copia en `SharedPreferences`. Los intentos y las
+notas oficiales se guardan en `progreso-service`.
 
 ## Tecnologías
 
@@ -314,23 +418,24 @@ Los intentos usados y las notas de las pruebas del estudiante se guardan en
 - Android Studio
 - Jetpack Compose (toda la interfaz se escribe en Kotlin, sin XML de pantallas)
 - Material Design 3
-- Animaciones de Compose (`AnimatedContent`)
-- Arquitectura MVVM
-- Retrofit y Gson para consumir el backend y la API externa
+- Animaciones de Compose (`AnimatedContent`, `AnimatedVisibility`)
+- Arquitectura MVVM (`StateFlow` y estado de Compose)
+- Retrofit, OkHttp y Gson para consumir el backend y la API externa
 - Corrutinas de Kotlin
 - Room (SQLite) con KSP para la persistencia local
-- SharedPreferences para los resultados de las pruebas
-- Backend: Java, Spring Boot, Spring Cloud Gateway, JWT, Liquibase, MySQL y Docker
+- SharedPreferences para la configuración de las pruebas
+- Backend: Java 21, Spring Boot, Spring Cloud Gateway, JWT, Liquibase, MySQL y Docker
 - JUnit 4, MockK y JaCoCo para las pruebas unitarias
-- Git y GitHub para el control de versiones
+- Postman para probar los endpoints
+- Git, GitHub y Trello para el control de versiones y la planificación
 
 ## Arquitectura
 
 ```text
 app/src/main/java/com/example/mpaz_pro_app_movil/
-├── MainActivity.kt     Punto de entrada y acceso según el perfil
-├── auth/               Perfiles (RolUsuario) e inicio de sesión contra el backend
-├── components/         Componentes reutilizables (campo validado, etiqueta de estado, transiciones)
+├── MainActivity.kt     Punto de entrada, acceso según el perfil y sesión guardada
+├── auth/               Perfiles (RolUsuario), clase Cuenta y sus subclases, inicio de sesión
+├── components/         Componentes reutilizables (campo validado, etiqueta de estado, saludo, aviso de error, transiciones)
 ├── datos/              Base de datos Room y datos de prueba
 │   ├── dao/            Consultas a cada tabla
 │   ├── entidad/        Tablas de Room
@@ -339,10 +444,10 @@ app/src/main/java/com/example/mpaz_pro_app_movil/
 ├── notificaciones/     Aviso al asignar una unidad
 ├── pruebas/            Prueba de cada unidad (se arma con las preguntas de la UTP) y su pantalla compartida
 ├── red/                Retrofit, sesión con el token y repositorios del backend y de Wikipedia
-├── screens/            Pantallas de los tres perfiles
+├── screens/            Pantallas: login, cuenta (registro, recuperar, Mi perfil), estudiante, docente y UTP
 ├── ui/theme/           Colores y tipografía
-├── validacion/         Validador central y manejo de fechas
-└── viewmodel/          Estado y reglas de los tres perfiles
+├── validacion/         Validadores centrales y manejo de fechas
+└── viewmodel/          Estado y reglas de cada perfil y de la cuenta
 ```
 
 Flujo de los datos:
@@ -358,7 +463,7 @@ Pantalla  →  ViewModel  →  Repositorio (red)  →  Retrofit  →  API Gatewa
 - **viewmodel:** contiene las reglas (bloqueos, estados, qué unidades ve el
   estudiante) y devuelve el motivo cuando una acción no se puede realizar.
 - **red:** los repositorios hablan con el backend y traducen los errores del
-  servidor (400, 403, 404, 409...) a mensajes que entiende la persona.
+  servidor (400, 401, 403, 404, 409...) a mensajes que entiende la persona.
 - **datos:** `AlmacenMpaz` mantiene las listas compartidas, de modo que lo que
   publica la UTP aparece en el perfil docente y lo que asigna el docente aparece
   en el estudiante sin reiniciar la aplicación.
@@ -367,21 +472,24 @@ Pantalla  →  ViewModel  →  Repositorio (red)  →  Retrofit  →  API Gatewa
 ## Pruebas unitarias
 
 La lógica de la aplicación se prueba con **JUnit 4** y **MockK** (para simular
-el servidor), con corrutinas de prueba. Hay **176 pruebas** en
-`app/src/test/`, que cubren:
+el servidor), con corrutinas de prueba. Hay **249 pruebas** en `app/src/test/`,
+todas pasando, que cubren:
 
-- los ViewModels de UTP, Docente, Estudiante y Conocimiento;
+- los ViewModels de UTP, Docente, Estudiante, Cuenta y Conocimiento;
 - los repositorios de `red` (contenidos, pruebas, asignaciones, evaluaciones,
-  observaciones, informes y Wikipedia);
-- el validador de formularios, el manejo de fechas, el cálculo de la nota y los
-  estados de las unidades;
-- el inicio de sesión y el cifrado de claves.
+  observaciones, informes, cuenta y Wikipedia);
+- la clase `Cuenta` y sus subclases;
+- los validadores de formularios y de cuenta, el manejo de fechas, el cálculo de
+  la nota y los estados de las unidades;
+- el inicio de sesión, el código del estudiante y la sesión guardada.
 
 Ejecutar las pruebas desde la carpeta del proyecto:
 
 ```powershell
 .\gradlew.bat testDebugUnitTest
 ```
+
+![Resultado de las pruebas unitarias](docs/tests.png)
 
 ### Cobertura (JaCoCo)
 
@@ -395,15 +503,17 @@ incluyen porque no son lógica de negocio.
 
 El reporte queda en `app/build/reports/jacoco/jacocoReporteLogica/html/index.html`.
 
-| Paquete | Instrucciones cubiertas |
-|---|---|
-| `viewmodel` | 95 % |
-| `red` (repositorios) | 97 % |
-| `datos.model` | 94 % |
-| `auth` | 96 % |
-| `validacion` | 100 % |
-| `datos` (calificación) | 100 % |
-| **Total** | **96 %** (83 % de las ramas) |
+| Paquete | Instrucciones cubiertas | Ramas cubiertas |
+|---|---|---|
+| `viewmodel` | 94 % | 80 % |
+| `red` (repositorios) | 97 % | 75 % |
+| `datos.model` | 79 % | 100 % |
+| `auth` | 96 % | 83 % |
+| `validacion` | 100 % | 99 % |
+| `datos` (calificación) | 100 % | 100 % |
+| **Total** | **95 %** | **82 %** |
+
+![Reporte de cobertura de JaCoCo](docs/cobertura.png)
 
 ## Pasos para ejecutar
 
@@ -426,20 +536,21 @@ git clone https://github.com/amaturanaa/Mpaz-pro-app_movil.git
 4. Elegir la carpeta `Mpaz-pro-app_movil` y presionar **OK**.
 5. Esperar a que termine **Gradle Sync**.
 6. Seleccionar un emulador y presionar **Run** para ejecutar el módulo `app`.
-7. Iniciar sesión con una de las cuentas de prueba.
+7. Iniciar sesión con una de las cuentas de prueba, o crear una cuenta nueva.
 8. En Android 13 o superior, aceptar el permiso de notificaciones.
 
 ### APK firmada
 
-La APK de entrega está firmada con el archivo `mpaz-release.jks`, que está en la
-raíz del repositorio. La firma está configurada en `app/build.gradle.kts`
-(bloque `signingConfigs`).
+La APK de entrega (versión **2.0**, `versionCode 2`) está firmada con el archivo
+`mpaz-release.jks`, que está en la raíz del repositorio. La firma está
+configurada en `app/build.gradle.kts` (bloque `signingConfigs`).
 
 | Dato de la firma | Valor |
 |---|---|
 | Archivo | `mpaz-release.jks` (raíz del repositorio) |
 | Alias | `mpaz` |
 | Contraseña del keystore y de la llave | `mpaz2026` |
+| Certificado | `CN=Alejandro Maturana, OU=DuocUC, O=MPAZ PRO, L=Santiago, ST=RM, C=CL` |
 
 **Captura del `.jks` en la raíz del repositorio:**
 
@@ -449,13 +560,22 @@ raíz del repositorio. La firma está configurada en `app/build.gradle.kts`
 
 ![APK firmada app-release.apk](docs/firma-apk.png)
 
+**Verificación de la firma con `apksigner`:**
+
+![Verificación de la firma con apksigner](docs/firma-verificacion.png)
+
 La APK firmada está en `app/release/app-release.apk`. Para generarla de nuevo:
 
 ```powershell
 .\gradlew.bat assembleRelease
 ```
 
-El resultado queda en `app\build\outputs\apk\release\app-release.apk`.
+El resultado queda en `app\build\outputs\apk\release\app-release.apk`. Para
+comprobar la firma:
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0\apksigner.bat" verify --print-certs app\release\app-release.apk
+```
 
 > La APK se conecta a `http://10.0.2.2:9090/`, la dirección del emulador.
 > Para usarla en un teléfono físico hay que cambiar `URL_BASE` en `RedMpaz.kt`
@@ -463,38 +583,46 @@ El resultado queda en `app\build\outputs\apk\release\app-release.apk`.
 
 ### Recorrido sugerido para probar
 
-1. Entrar como **UTP** (`utp@mpaz.cl`), crear una unidad con una pregunta y
-   pasarla hasta **Publicado**. También se puede filtrar por asignatura.
-2. Entrar como **Docente** (`docente@mpaz.cl`), asignar la unidad a un curso y
-   revisar la notificación.
+1. Entrar como **UTP** (`utp@mpaz.cl`), crear una unidad con preguntas y
+   pasarla hasta **Publicado**. Revisar el **historial de cambios** en el
+   detalle de la unidad. También se puede filtrar por asignatura.
+2. Entrar como **Docente** (`docente@mpaz.cl`), asignar la unidad a un curso con
+   fechas que incluyan hoy y revisar la notificación.
 3. Entrar como **Estudiante** (`estudiante@mpaz.cl`): la unidad asignada aparece
    dentro de su asignatura, con su explicación y el botón para escucharla. Su
    prueba aparece en la pestaña **Pruebas**. Rendirla y revisar la nota en
    **Avance**. Probar también la tarjeta "Conectando aprendo".
-4. Volver como **Docente** y revisar el informe y las observaciones.
+4. Volver como **Docente**, revisar el informe y dejar una observación al
+   estudiante que rindió la prueba.
+5. Cerrar sesión, **crear una cuenta**, probar **¿Olvidaste tu contraseña?** y
+   cambiar el nombre en **Mi perfil**.
 
 ## Limitaciones conocidas
 
 Es un MVP y estas partes quedan para una siguiente versión:
 
-- Si el docente asigna la misma unidad a varios cursos, el máximo de intentos y
-  el permiso para revisar respuestas quedan con los valores de la última
-  asignación.
-- Las cuentas de prueba se crean al iniciar el `auth-service` y aún no existe una
-  pantalla para restablecer contraseñas.
+- La contraseña temporal se muestra en pantalla porque los usuarios son
+  ficticios; en un sistema real se enviaría al correo de la persona.
+- Las contraseñas se guardan con hash SHA-1. Para producción se usaría un
+  algoritmo con sal y costo (por ejemplo BCrypt).
+- El token dura una hora y no se renueva solo: al vencer, hay que cerrar sesión
+  y volver a entrar.
+- Todas las cuentas de estudiante pertenecen al mismo curso (2° Básico B); aún
+  no hay una pantalla para cambiar a un estudiante de curso.
 - Las notificaciones son locales: el aviso aparece en el dispositivo donde el
   docente asigna la unidad. Enviarlo al teléfono de cada estudiante requeriría un
   servidor con notificaciones push.
-- La app necesita el backend en marcha para iniciar sesión y cargar los datos; la
-  tarjeta de Wikipedia necesita internet.
+- La app necesita el backend en marcha para iniciar sesión; la tarjeta de
+  Wikipedia necesita internet.
 - No hay conexión con sistemas del colegio.
 
 ## Datos y privacidad
 
 Todos los usuarios, cursos, respuestas e informes de la aplicación son
 ficticios. No se utilizan nombres, RUT ni credenciales reales de estudiantes o
-de la institución. La aplicación no se conecta con sistemas del colegio ni
-genera diagnósticos automáticos con inteligencia artificial.
+de la institución. Los informes del docente muestran solo el código del
+estudiante. La aplicación no se conecta con sistemas del colegio ni genera
+diagnósticos automáticos con inteligencia artificial.
 
 ## Control de versiones y planificación
 
@@ -503,11 +631,13 @@ genera diagnósticos automáticos con inteligencia artificial.
 
 La planificación del proyecto se llevó en Trello, con las tareas repartidas
 entre los integrantes (AM: Alejandro Maturana, SM: Sofía Mellado). El código
-se versionó en GitHub, con commits de ambos integrantes en la aplicación móvil
-y en los microservicios.
+se versionó en GitHub con ramas por funcionalidad y pull requests a `main`.
+
 
 ![Tablero de Trello del proyecto (1)](docs/trello-1.png)
 
 ![Tablero de Trello del proyecto (2)](docs/trello-2.png)
 
 ![Tablero de Trello del proyecto (3)](docs/trello-3.png)
+
+![Tablero de Trello del proyecto (4)](docs/trello-4.png)
