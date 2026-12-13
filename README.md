@@ -71,9 +71,11 @@ se revisan en el API Gateway con el rol que viene dentro del token JWT (ver
 
 ### Estudiante
 
-- Crea su propia cuenta desde la pantalla de registro.
-- Ve solo las unidades que el docente le asignó, dentro de cada asignatura. Una
-  unidad publicada por la UTP que todavía no fue asignada no aparece.
+- Crea su propia cuenta desde la pantalla de registro y elige su curso
+  (2° Básico A o 2° Básico B).
+- Ve solo las unidades que el docente asignó **a su curso**, dentro de cada
+  asignatura. Una unidad publicada por la UTP que todavía no fue asignada, o que
+  se asignó al otro curso, no aparece.
 - Lee las explicaciones de cada asignatura y las escucha en voz alta.
 - Rinde la prueba de cada unidad asignada, formada por las preguntas que creó la
   UTP, dentro de los intentos permitidos y solo entre las fechas que definió el
@@ -98,10 +100,12 @@ Son datos ficticios, solo para probar la aplicación.
 | Estudiante | `estudiante@mpaz.cl` | `123456` |
 
 Estas cuentas las crea el `auth-service` la primera vez que arranca (si no
-existen). Las cuentas que se registran desde la app son siempre de estudiante.
-Cada estudiante tiene un **código propio** (por ejemplo `EST-004`), que viaja en
-su token: así sus intentos y notas no se mezclan con los de otro, y el docente
-ve solo el código, nunca el nombre ni el correo.
+existen). `estudiante@mpaz.cl` es de **2° Básico B**. Las cuentas que se
+registran desde la app son siempre de estudiante, y al crearlas se elige el
+curso. Cada estudiante tiene un **código propio** (por ejemplo `EST-004`) y su
+**curso**, que viajan en su token: así sus intentos y notas no se mezclan con
+los de otro, solo ve las pruebas de su curso, y el docente ve solo el código,
+nunca el nombre ni el correo.
 
 Para que el login funcione, el backend debe estar corriendo (ver
 [Backend](#backend-microservicios)).
@@ -112,15 +116,15 @@ Para que el login funcione, el backend debe estar corriendo (ver
   según el perfil de la cuenta y cierre de sesión. El login distingue tres
   casos con mensajes distintos: clave incorrecta, sin conexión y error del
   servidor.
-- **Registro de cuentas** (`POST /auth/register`): nombre, correo, contraseña y
-  confirmación, con validación en la app y en el backend (correo repetido →
-  409).
+- **Registro de cuentas** (`POST /auth/register`): nombre, curso (2° Básico A o
+  B), correo, contraseña y confirmación, con validación en la app y en el
+  backend (curso inválido → 400, correo repetido → 409).
 - **Recuperar contraseña** (`POST /auth/recuperar`): genera una contraseña
   temporal, la guarda con hash y la muestra en pantalla (los usuarios son
   ficticios, no hay un correo real donde enviarla).
-- **Mi perfil** (`GET` y `PUT /auth/perfil`): muestra el rol y el correo, y
-  permite cambiar el nombre y la contraseña (exige la contraseña actual). El
-  nombre aparece en el saludo de los tres paneles.
+- **Mi perfil** (`GET` y `PUT /auth/perfil`): muestra el rol, el correo y, en
+  los estudiantes, el curso; permite cambiar el nombre y la contraseña (exige la
+  contraseña actual). El nombre aparece en el saludo de los tres paneles.
 - **Sesión que no se pierde**: se mantiene al girar el teléfono y también cuando
   Android cierra la app en segundo plano para liberar memoria.
 - **Navegación** entre pantallas: barra inferior, menú lateral y botón para volver.
@@ -152,7 +156,9 @@ Para que el login funcione, el backend debe estar corriendo (ver
   y en la barra de progreso de la actividad con cámara.
 - **Recursos nativos** del dispositivo (ver más abajo).
 - **Programación orientada a objetos** (ver más abajo).
-- **Pruebas unitarias** de la lógica: 249 pruebas, 95 % de cobertura.
+- **Pruebas unitarias** de la lógica: 246 pruebas, 96 % de cobertura.
+- **Colección de Postman** con todos los endpoints del backend (ver
+  [Probar la API con Postman](#probar-la-api-con-postman)).
 
 ### Reglas que la aplicación hace cumplir
 
@@ -169,12 +175,12 @@ Para que el login funcione, el backend debe estar corriendo (ver
 | No se puede asignar la misma unidad dos veces al mismo curso | Docente |
 | La fecha de término no puede ser anterior a la de inicio ni a la de hoy | Docente |
 | El máximo de intentos va de 1 a 3 | Docente |
-| El estudiante solo ve las unidades que fueron asignadas | Estudiante |
+| El estudiante solo ve las unidades que fueron asignadas a su curso | Estudiante y backend |
 | Una prueba solo se rinde entre su fecha de inicio y la de término | Estudiante y backend |
 | Cuando el estudiante agota sus intentos, no puede volver a rendir la prueba | Estudiante y backend |
 | Solo se puede comentar una unidad que ya fue asignada, y solo a un estudiante que rindió su prueba | Docente |
 | Los informes solo se ven en el perfil docente y muestran códigos de estudiante, nunca nombres ni RUT | Docente y backend |
-| Las cuentas registradas desde la app son siempre de estudiante | Backend |
+| Las cuentas registradas desde la app son siempre de estudiante, y deben elegir 2° Básico A o 2° Básico B | App y backend |
 | Cada persona solo puede ver y cambiar su propio perfil (el correo sale del token) | Backend |
 
 ### Límites de los campos de texto
@@ -252,8 +258,12 @@ tiene su propia base de datos MySQL. Las tablas de `contenidos-service`,
   puerto. Los microservicios se hablan entre ellos por la red interna de
   Docker, así que nadie puede llamarlos directamente saltándose el gateway.
 - La seguridad usa **JWT**: el login entrega un token con el rol del usuario (y
-  el código, si es estudiante) y la app lo envía en cada petición con el
-  encabezado `Authorization: Bearer <token>`.
+  el código y el curso, si es estudiante) y la app lo envía en cada petición con
+  el encabezado `Authorization: Bearer <token>`.
+- La clave que firma el token está en dos lugares que deben ser iguales:
+  `jwt.secret` en `auth-service/src/main/resources/application.properties` (la
+  usa para firmar) y `secret-key` en `api-gateway/src/main/resources/application.yml`
+  (la usa para verificar).
 - Las contraseñas se guardan con hash en `auth-service`; la app nunca las guarda.
 - Los contenedores usan la hora de Chile, para que las fechas de disponibilidad
   de las pruebas coincidan con el día chileno.
@@ -288,9 +298,9 @@ Todas las rutas se llaman a través del gateway (`http://localhost:9090`).
 | Método | Ruta | Descripción |
 |---|---|---|
 | POST | `/auth/login` | Valida correo y contraseña y devuelve el token JWT (401 si no calzan) |
-| POST | `/auth/register` | Registra una cuenta de estudiante: `{nombre, email, password}` (201; 409 si el correo ya existe) |
+| POST | `/auth/register` | Registra una cuenta de estudiante: `{nombre, email, password, curso}` (201; 400 si el curso no es `2° Básico A` ni `2° Básico B`; 409 si el correo ya existe) |
 | POST | `/auth/recuperar` | Genera una contraseña temporal: `{email}` (404 si la cuenta no existe) |
-| GET | `/auth/perfil` | Datos de la cuenta del token: `{email, nombre, role}` |
+| GET | `/auth/perfil` | Datos de la cuenta del token: `{email, nombre, role, curso}` (`curso` solo en estudiantes) |
 | PUT | `/auth/perfil` | Cambia el nombre y, si se envía `claveNueva`, la contraseña (exige `claveActual`; 401 si es incorrecta) |
 
 **contenidos-service**
@@ -372,6 +382,20 @@ La app Android usa la dirección `http://10.0.2.2:9090/`, que es como el
 **emulador** de Android ve el `localhost` del computador. Está definida en
 `RedMpaz.kt` (constante `URL_BASE`).
 
+### Probar la API con Postman
+
+En `docs/postman/MPAZ-PRO.postman_collection.json` está la colección con los
+endpoints de los 6 servicios, todos a través del gateway
+(`http://localhost:9090`), ordenados en carpetas: Auth, Contenidos, Actividades,
+Progreso (Docente), Estudiante y Admin (UTP).
+
+1. En Postman: **Import** y elegir el archivo.
+2. Con el backend arriba, ejecutar los 3 **Login** de la carpeta *1. Auth*. Cada
+   uno guarda su token en una variable de la colección (`tokenUtp`,
+   `tokenDocente`, `tokenEstudiante`); el del estudiante guarda también su
+   código y su curso.
+3. Probar las demás carpetas: cada una usa el token del rol que corresponde.
+
 ## API externa
 
 La tarjeta **"Conectando aprendo"** del perfil del estudiante consume la API REST
@@ -394,7 +418,7 @@ lógica en `RepositorioWikipedia` y `ConocimientoViewModel`, y la tarjeta en
 ## Persistencia de datos
 
 La fuente de los datos es el backend (MySQL). Además, la app guarda una copia en
-una base de datos **Room** (SQLite), `BaseDatosMpaz`, versión 4. Cada vez que
+una base de datos **Room** (SQLite), `BaseDatosMpaz`, versión 5. Cada vez que
 los paneles de UTP y Docente cargan desde el servidor, la copia se actualiza.
 Si después el servidor no responde, la app muestra esos datos con un aviso.
 
@@ -403,15 +427,15 @@ Si después el servidor no responde, la app muestra esos datos con un aviso.
 | `unidades` | Unidades didácticas y su estado |
 | `preguntas` | Preguntas de cada unidad |
 | `asignaciones` | Unidad asignada a un curso, con fechas, máximo de intentos y permiso para revisar respuestas |
-| `observaciones` | Comentarios del docente (hoy se leen siempre del servidor) |
 
 La versión 4 borró la tabla `usuarios` del login local antiguo: el inicio de
 sesión lo hace `auth-service`, así que el teléfono no guarda cuentas ni
-contraseñas. Las migraciones conservan los datos de las versiones anteriores.
+contraseñas. La versión 5 borró la tabla `observaciones`: las observaciones del
+docente se leen y se guardan siempre en `progreso-service`. Las migraciones
+conservan los datos de las demás tablas.
 
-La configuración de cada prueba (máximo de intentos y si se pueden revisar las
-respuestas) queda también como copia en `SharedPreferences`. Los intentos y las
-notas oficiales se guardan en `progreso-service`.
+Los intentos, las notas y la configuración de cada prueba (máximo de intentos y
+si se pueden revisar las respuestas) se guardan en `progreso-service`.
 
 ## Tecnologías
 
@@ -424,7 +448,6 @@ notas oficiales se guardan en `progreso-service`.
 - Retrofit, OkHttp y Gson para consumir el backend y la API externa
 - Corrutinas de Kotlin
 - Room (SQLite) con KSP para la persistencia local
-- SharedPreferences para la configuración de las pruebas
 - Backend: Java 21, Spring Boot, Spring Cloud Gateway, JWT, Liquibase, MySQL y Docker
 - JUnit 4, MockK y JaCoCo para las pruebas unitarias
 - Postman para probar los endpoints
@@ -473,16 +496,16 @@ Pantalla  →  ViewModel  →  Repositorio (red)  →  Retrofit  →  API Gatewa
 ## Pruebas unitarias
 
 La lógica de la aplicación se prueba con **JUnit 4** y **MockK** (para simular
-el servidor), con corrutinas de prueba. Hay **249 pruebas** en `app/src/test/`,
+el servidor), con corrutinas de prueba. Hay **246 pruebas** en `app/src/test/`,
 todas pasando, que cubren:
 
 - los ViewModels de UTP, Docente, Estudiante, Cuenta y Conocimiento;
 - los repositorios de `red` (contenidos, pruebas, asignaciones, evaluaciones,
   observaciones, informes, cuenta y Wikipedia);
 - la clase `Cuenta` y sus subclases;
-- los validadores de formularios y de cuenta, el manejo de fechas, el cálculo de
-  la nota y los estados de las unidades;
-- el inicio de sesión, el código del estudiante y la sesión guardada.
+- los validadores de formularios y de cuenta (incluido el curso), el manejo de
+  fechas, el formato y el promedio de las notas y los estados de las unidades;
+- el inicio de sesión, el código y el curso del estudiante y la sesión guardada.
 
 Ejecutar las pruebas desde la carpeta del proyecto:
 
@@ -506,13 +529,13 @@ El reporte queda en `app/build/reports/jacoco/jacocoReporteLogica/html/index.htm
 
 | Paquete | Instrucciones cubiertas | Ramas cubiertas |
 |---|---|---|
-| `viewmodel` | 94 % | 80 % |
+| `viewmodel` | 94 % | 81 % |
 | `red` (repositorios) | 97 % | 75 % |
-| `datos.model` | 79 % | 100 % |
+| `datos.model` | 90 % | 100 % |
 | `auth` | 96 % | 83 % |
 | `validacion` | 100 % | 99 % |
-| `datos` (calificación) | 100 % | 100 % |
-| **Total** | **95 %** | **82 %** |
+| `datos` (notas) | 100 % | 100 % |
+| **Total** | **96 %** | **82 %** |
 
 ![Reporte de cobertura de JaCoCo](docs/cobertura.png)
 
@@ -542,7 +565,7 @@ git clone https://github.com/amaturanaa/Mpaz-pro-app_movil.git
 
 ### APK firmada
 
-La APK de entrega (versión **2.0**, `versionCode 2`) está firmada con el archivo
+La APK de entrega (versión **2.1**, `versionCode 3`) está firmada con el archivo
 `mpaz-release.jks`, que está en la raíz del repositorio. La firma está
 configurada en `app/build.gradle.kts` (bloque `signingConfigs`).
 
@@ -587,16 +610,17 @@ comprobar la firma:
 1. Entrar como **UTP** (`utp@mpaz.cl`), crear una unidad con preguntas y
    pasarla hasta **Publicado**. Revisar el **historial de cambios** en el
    detalle de la unidad. También se puede filtrar por asignatura.
-2. Entrar como **Docente** (`docente@mpaz.cl`), asignar la unidad a un curso con
-   fechas que incluyan hoy y revisar la notificación.
-3. Entrar como **Estudiante** (`estudiante@mpaz.cl`): la unidad asignada aparece
-   dentro de su asignatura, con su explicación y el botón para escucharla. Su
-   prueba aparece en la pestaña **Pruebas**. Rendirla y revisar la nota en
-   **Avance**. Probar también la tarjeta "Conectando aprendo".
+2. Entrar como **Docente** (`docente@mpaz.cl`), asignar la unidad a
+   **2° Básico B** con fechas que incluyan hoy y revisar la notificación.
+3. Entrar como **Estudiante** (`estudiante@mpaz.cl`, de 2° Básico B): la unidad
+   asignada aparece dentro de su asignatura, con su explicación y el botón para
+   escucharla. Su prueba aparece en la pestaña **Pruebas**. Rendirla y revisar
+   la nota en **Avance**. Probar también la tarjeta "Conectando aprendo".
 4. Volver como **Docente**, revisar el informe y dejar una observación al
    estudiante que rindió la prueba.
-5. Cerrar sesión, **crear una cuenta**, probar **¿Olvidaste tu contraseña?** y
-   cambiar el nombre en **Mi perfil**.
+5. Cerrar sesión y **crear una cuenta** eligiendo **2° Básico A**: esa cuenta no
+   ve la prueba asignada a 2° Básico B, y en **Mi perfil** aparece su curso.
+   Probar también **¿Olvidaste tu contraseña?** y cambiar el nombre.
 
 ## Limitaciones conocidas
 
@@ -608,8 +632,8 @@ Es un MVP y estas partes quedan para una siguiente versión:
   algoritmo con sal y costo (por ejemplo BCrypt).
 - El token dura una hora y no se renueva solo: al vencer, hay que cerrar sesión
   y volver a entrar.
-- Todas las cuentas de estudiante pertenecen al mismo curso (2° Básico B); aún
-  no hay una pantalla para cambiar a un estudiante de curso.
+- El curso se elige al crear la cuenta y no se puede cambiar después; aún no
+  hay una pantalla para mover a un estudiante de curso.
 - Las notificaciones son locales: el aviso aparece en el dispositivo donde el
   docente asigna la unidad. Enviarlo al teléfono de cada estudiante requeriría un
   servidor con notificaciones push.
