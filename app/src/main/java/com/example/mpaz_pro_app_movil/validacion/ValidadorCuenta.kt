@@ -1,8 +1,9 @@
 package com.example.mpaz_pro_app_movil.validacion
 
-// =============================================
+import com.example.mpaz_pro_app_movil.datos.Cursos
+
+
 // VALIDACIONES DE LA CUENTA
-// =============================================
 // Reglas del registro y de recuperar contraseña.
 // Igual que Validador: null = válido, texto = mensaje de error.
 // Son las mismas reglas que revisa auth-service en el backend.
@@ -44,6 +45,10 @@ object ValidadorCuenta {
     // ser igual a la actual.
     fun claveNueva(actual: String, nueva: String): String? =
         clave(nueva) ?: if (nueva == actual) "La contraseña nueva debe ser distinta a la actual." else null
+
+    // El estudiante elige su curso al registrarse (2° Básico A o B).
+    fun curso(valor: String?): String? =
+        if (valor in Cursos.TODOS) null else "Elige tu curso."
 
     fun confirmacion(clave: String, confirmacion: String): String? {
         return when {

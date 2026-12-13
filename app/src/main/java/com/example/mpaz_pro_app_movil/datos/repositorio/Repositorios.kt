@@ -7,7 +7,6 @@ import com.example.mpaz_pro_app_movil.datos.DatosPrueba
 import com.example.mpaz_pro_app_movil.datos.entidad.aEntidad
 import com.example.mpaz_pro_app_movil.datos.entidad.aModelo
 import com.example.mpaz_pro_app_movil.datos.model.Asignacion
-import com.example.mpaz_pro_app_movil.datos.model.Observacion
 import com.example.mpaz_pro_app_movil.datos.model.Pregunta
 import com.example.mpaz_pro_app_movil.datos.model.Unidad
 
@@ -15,13 +14,11 @@ import com.example.mpaz_pro_app_movil.datos.model.Unidad
 class DatosGuardados(
     val unidades: List<Unidad>,
     val preguntas: List<Pregunta>,
-    val asignaciones: List<Asignacion>,
-    val observaciones: List<Observacion>
+    val asignaciones: List<Asignacion>
 )
 
-// =============================================
+
 // REPOSITORIO: el intermediario entre la app y la base de datos
-// =============================================
 // AlmacenMpaz le pide leer o guardar, y este usa los DAOs de Room.
 // Así las pantallas no saben nada de tablas ni consultas.
 object RepositorioMpaz {
@@ -44,13 +41,12 @@ object RepositorioMpaz {
         val datos = DatosGuardados(
             unidades = bd.unidadDao().todas().map { it.aModelo() },
             preguntas = bd.preguntaDao().todas().map { it.aModelo() },
-            asignaciones = bd.asignacionDao().todas().map { it.aModelo() },
-            observaciones = bd.observacionDao().todas().map { it.aModelo() }
+            asignaciones = bd.asignacionDao().todas().map { it.aModelo() }
         )
         Log.d(
             ETIQUETA,
             "cargar: ${datos.unidades.size} unidades, ${datos.preguntas.size} preguntas, " +
-                    "${datos.asignaciones.size} asignaciones, ${datos.observaciones.size} observaciones"
+                    "${datos.asignaciones.size} asignaciones"
         )
         return datos
     }
@@ -76,7 +72,4 @@ object RepositorioMpaz {
 
     suspend fun guardarAsignaciones(context: Context, asignaciones: List<Asignacion>) =
         bd(context).asignacionDao().reemplazar(asignaciones.map { it.aEntidad() })
-
-    suspend fun guardarObservaciones(context: Context, observaciones: List<Observacion>) =
-        bd(context).observacionDao().reemplazar(observaciones.map { it.aEntidad() })
 }

@@ -5,7 +5,6 @@ import android.util.Log
 import androidx.compose.runtime.mutableStateListOf
 import com.example.mpaz_pro_app_movil.datos.DatosPrueba
 import com.example.mpaz_pro_app_movil.datos.model.Asignacion
-import com.example.mpaz_pro_app_movil.datos.model.Observacion
 import com.example.mpaz_pro_app_movil.datos.model.Pregunta
 import com.example.mpaz_pro_app_movil.datos.model.Unidad
 import kotlinx.coroutines.Dispatchers
@@ -14,7 +13,9 @@ import kotlinx.coroutines.runBlocking
 // =============================================
 // ALMACÉN COMPARTIDO DE LA APP
 // =============================================
-// Aquí viven las listas que usan la UTP y el docente. Son listas de Compose:
+// Aquí viven las listas que usan la UTP y el docente (copia de lo que
+// llega del servidor). Las observaciones no están aquí: se leen siempre
+// de progreso-service. Son listas de Compose:
 // cuando cambian, las pantallas que las leen se redibujan solas.
 // Así, si la UTP publica una unidad, el docente la ve sin reiniciar la app.
 // Cada cambio se guarda en la base de datos Room mediante RepositorioMpaz.
@@ -25,7 +26,6 @@ object AlmacenMpaz {
     val unidades = mutableStateListOf<Unidad>()
     val preguntas = mutableStateListOf<Pregunta>()
     val asignaciones = mutableStateListOf<Asignacion>()
-    val observaciones = mutableStateListOf<Observacion>()
 
     private var iniciado = false
 
@@ -44,15 +44,13 @@ object AlmacenMpaz {
             DatosGuardados(
                 unidades = DatosPrueba.unidades,
                 preguntas = DatosPrueba.preguntas,
-                asignaciones = DatosPrueba.asignaciones,
-                observaciones = emptyList()
+                asignaciones = DatosPrueba.asignaciones
             )
         }
 
         unidades.addAll(datos.unidades)
         preguntas.addAll(datos.preguntas)
         asignaciones.addAll(datos.asignaciones)
-        observaciones.addAll(datos.observaciones)
         iniciado = true
     }
 
@@ -78,13 +76,6 @@ object AlmacenMpaz {
         val copia = asignaciones.toList()
         return escribir("asignaciones") {
             RepositorioMpaz.guardarAsignaciones(context.applicationContext, copia)
-        }
-    }
-
-    fun guardarObservaciones(context: Context): Boolean {
-        val copia = observaciones.toList()
-        return escribir("observaciones") {
-            RepositorioMpaz.guardarObservaciones(context.applicationContext, copia)
         }
     }
 

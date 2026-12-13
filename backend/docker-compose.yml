@@ -11,7 +11,6 @@
 # el token JWT y el rol.
 
 x-common-env: &common-env
-  SECRET: "esta_es_mi_compleja_clave_secreta"
   # Hora de Chile: las fechas de disponibilidad de las pruebas
   # (LocalDate.now) usan el día chileno y no el de UTC.
   TZ: "America/Santiago"

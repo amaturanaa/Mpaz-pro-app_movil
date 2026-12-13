@@ -28,9 +28,9 @@ class RepositorioCuentaTest {
         val enviado = slot<RegistroRequest>()
         coEvery { api.registrar(capture(enviado)) } returns MensajeRespuesta("Usuario creado exitosamente!")
 
-        repositorio.registrar("  Ana@MPAZ.cl ", "123456", "  Ana  ")
+        repositorio.registrar("  Ana@MPAZ.cl ", "123456", "  Ana  ", "2° Básico A")
 
-        assertEquals(RegistroRequest("ana@mpaz.cl", "123456", "Ana"), enviado.captured)
+        assertEquals(RegistroRequest("ana@mpaz.cl", "123456", "Ana", "2° Básico A"), enviado.captured)
     }
 
     @Test

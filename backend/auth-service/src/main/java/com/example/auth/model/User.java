@@ -27,4 +27,9 @@ public class User {
     // Puede quedar vacío en las cuentas antiguas; ddl-auto=update agrega la columna sola.
     @Column(length = 60)
     private String nombre;
+
+    // Curso del estudiante (ej: "2° Básico A"). Solo lo tienen las cuentas
+    // de estudiante; en UTP y docente queda vacío.
+    @Column(length = 20)
+    private String curso;
 }

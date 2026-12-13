@@ -1,8 +1,7 @@
 package com.example.mpaz_pro_app_movil.validacion
 
-// =============================================
+
 // VALIDADOR CENTRALIZADO
-// =============================================
 // Todas las reglas de validación de la app viven aquí.
 // Cada función devuelve:
 //   - null          -> el valor es válido
@@ -28,11 +27,6 @@ object Validador {
     }
 
     // ---------- Reglas generales ----------
-
-    // Revisa que el campo no esté vacío ni solo con espacios.
-    fun obligatorio(valor: String, nombreCampo: String): String? {
-        return if (valor.isBlank()) "$nombreCampo es obligatorio." else null
-    }
 
     // Revisa que el largo esté entre un mínimo y un máximo.
     // trim() quita los espacios del inicio y del final antes de contar.

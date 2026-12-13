@@ -1,0 +1,1080 @@
+{
+  "info": {
+    "name": "MPAZ PRO 2.º — API (gateway 9090)",
+    "description": "Colección del backend de MPAZ PRO (DSY1105 Grupo 03).\n\nUso:\n1. Levantar el backend: cd backend y docker compose up -d.\n2. Ejecutar los 3 Login de la carpeta 1 (guardan los tokens solos).\n3. Probar las demás carpetas: cada una usa el token del rol que corresponde.\n\nTodas las peticiones pasan por el API Gateway (http://localhost:9090). Cuentas de prueba ficticias, clave 123456.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Auth (sin token)",
+      "description": "Ejecutar primero los 3 login: cada uno guarda su token en una variable de la colección.",
+      "item": [
+        {
+          "name": "Login UTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"utp@mpaz.cl\",\n  \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Inicia sesión con utp@mpaz.cl y guarda el token en la variable tokenUtp.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Guarda el token para las demás peticiones",
+                  "pm.test('Login correcto (200)', () => pm.response.to.have.status(200));",
+                  "const token = pm.response.json().token;",
+                  "pm.collectionVariables.set('tokenUtp', token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Docente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"docente@mpaz.cl\",\n  \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Inicia sesión con docente@mpaz.cl y guarda el token en la variable tokenDocente.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Guarda el token para las demás peticiones",
+                  "pm.test('Login correcto (200)', () => pm.response.to.have.status(200));",
+                  "const token = pm.response.json().token;",
+                  "pm.collectionVariables.set('tokenDocente', token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Estudiante",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"estudiante@mpaz.cl\",\n  \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Inicia sesión con estudiante@mpaz.cl y guarda el token en la variable tokenEstudiante.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Guarda el token para las demás peticiones",
+                  "pm.test('Login correcto (200)', () => pm.response.to.have.status(200));",
+                  "const token = pm.response.json().token;",
+                  "pm.collectionVariables.set('tokenEstudiante', token);",
+                  "// El código y el curso del estudiante vienen dentro del token",
+                  "// decodeURIComponent(escape(...)) respeta las tildes y el símbolo °",
+                  "const carga = JSON.parse(decodeURIComponent(escape(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))));",
+                  "pm.collectionVariables.set('estudianteCodigo', carga.codigo);",
+                  "pm.collectionVariables.set('curso', carga.curso);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registro de estudiante (con curso)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nuevo.estudiante@mpaz.cl\",\n  \"password\": \"123456\",\n  \"nombre\": \"Estudiante Nuevo\",\n  \"curso\": \"2° Básico A\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Crea una cuenta de estudiante. curso debe ser \"2° Básico A\" o \"2° Básico B\" (si no, 400). Si el correo ya existe, 409.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Recuperar contraseña",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/recuperar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "recuperar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nuevo.estudiante@mpaz.cl\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Devuelve una contraseña temporal. OJO: cambia la clave de esa cuenta por la temporal. Por eso usa la cuenta creada en \"Registro\", no las cuentas de prueba.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Mi perfil (ver)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/perfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "perfil"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenEstudiante}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mi perfil (editar nombre)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/perfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "perfil"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Juan Pérez\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Para cambiar la clave, agregar \"claveActual\" y \"claveNueva\".",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenEstudiante}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Contenidos (UTP)",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenUtp}}",
+            "type": "string"
+          }
+        ]
+      },
+      "description": "contenidos-service (9096). Leer: cualquier rol. Crear, editar y borrar: solo UTP.",
+      "item": [
+        {
+          "name": "Asignaturas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/asignaturas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "asignaturas"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unidades",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/unidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unidad por id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/unidades/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear unidad",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/unidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"asignaturaId\": 1,\n  \"titulo\": \"Unidad de prueba Postman\",\n  \"orden\": 9\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Editar unidad",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/unidades/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades",
+                "1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"asignaturaId\": 1,\n  \"titulo\": \"Unidad editada\",\n  \"orden\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cambiar estado de unidad",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/unidades/1/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades",
+                "1",
+                "estado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"En revisión\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Flujo: Borrador -> En revisión -> Autorizado -> Publicado -> Deshabilitado. Un salto no permitido responde 400."
+          }
+        },
+        {
+          "name": "Borrar unidad",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/unidades/99",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades",
+                "99"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Objetivos de una unidad",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/objetivos?unidadId=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "objetivos"
+              ],
+              "query": [
+                {
+                  "key": "unidadId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear objetivo (OA)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/objetivos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "objetivos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidadId\": 1,\n  \"codigo\": \"OA-LEN-09\",\n  \"descripcion\": \"Objetivo creado desde Postman\",\n  \"ejeCurricular\": \"Lectura\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Contenidos de un objetivo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contenidos?objetivoId=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contenidos"
+              ],
+              "query": [
+                {
+                  "key": "objetivoId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Actividades (UTP)",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenUtp}}",
+            "type": "string"
+          }
+        ]
+      },
+      "description": "actividades-service (9097). Leer: cualquier rol. Crear, editar y borrar: solo UTP.",
+      "item": [
+        {
+          "name": "Pruebas de un objetivo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pruebas?objetivoId=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pruebas"
+              ],
+              "query": [
+                {
+                  "key": "objetivoId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear prueba final",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pruebas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pruebas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"objetivoId\": 1,\n  \"titulo\": \"Prueba creada desde Postman\",\n  \"limiteIntentos\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Preguntas de una prueba (vista UTP, con la correcta)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/preguntas?pruebaId=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "preguntas"
+              ],
+              "query": [
+                {
+                  "key": "pruebaId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear pregunta con alternativas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/preguntas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "preguntas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pruebaId\": 1,\n  \"enunciado\": \"¿Cuánto es 2 + 3?\",\n  \"orden\": 9,\n  \"alternativas\": [\n    {\n      \"texto\": \"4\",\n      \"correcta\": false\n    },\n    {\n      \"texto\": \"5\",\n      \"correcta\": true\n    },\n    {\n      \"texto\": \"6\",\n      \"correcta\": false\n    },\n    {\n      \"texto\": \"7\",\n      \"correcta\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Desafíos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/desafios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "desafios"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Progreso (Docente)",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenDocente}}",
+            "type": "string"
+          }
+        ]
+      },
+      "description": "progreso-service (9098). Asignaciones, informes y observaciones: Docente.",
+      "item": [
+        {
+          "name": "Asignaciones (todas)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/asignaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "asignaciones"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Asignar prueba a un curso",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/asignaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "asignaciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pruebaId\": 1,\n  \"objetivoId\": 1,\n  \"curso\": \"2° Básico A\",\n  \"fechaInicio\": \"2026-12-01\",\n  \"fechaFin\": \"2026-12-31\",\n  \"maxIntentos\": 2,\n  \"permiteRevisar\": true,\n  \"avisarCurso\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Si la prueba ya está asignada a ese curso responde 409."
+          }
+        },
+        {
+          "name": "Informe de una asignación",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/informes/asignaciones/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "informes",
+                "asignaciones",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Observaciones de un estudiante",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/observaciones?estudianteCodigo={{estudianteCodigo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "observaciones"
+              ],
+              "query": [
+                {
+                  "key": "estudianteCodigo",
+                  "value": "{{estudianteCodigo}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear observación",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/observaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "observaciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estudianteCodigo\": \"{{estudianteCodigo}}\",\n  \"objetivoId\": 1,\n  \"texto\": \"Buen avance en lectura.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Solo se acepta si el objetivo está asignado (si no, 400)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Estudiante",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenEstudiante}}",
+            "type": "string"
+          }
+        ]
+      },
+      "description": "Lo que hace el estudiante en la app. {{estudianteCodigo}} y {{curso}} se llenan solos con el Login Estudiante.",
+      "item": [
+        {
+          "name": "Pruebas asignadas a mi curso",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/asignaciones?curso={{curso}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "asignaciones"
+              ],
+              "query": [
+                {
+                  "key": "curso",
+                  "value": "{{curso}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Preguntas de la prueba (sin la correcta)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/preguntas?pruebaId=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "preguntas"
+              ],
+              "query": [
+                {
+                  "key": "pruebaId",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Con token de estudiante no se envía cuál alternativa es la correcta."
+          }
+        },
+        {
+          "name": "Rendir la prueba (enviar intento)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/asignaciones/1/intentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "asignaciones",
+                "1",
+                "intentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estudianteCodigo\": \"{{estudianteCodigo}}\",\n  \"respuestas\": [\n    {\n      \"preguntaId\": 1,\n      \"alternativaId\": 1\n    },\n    {\n      \"preguntaId\": 2,\n      \"alternativaId\": 6\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "progreso-service calcula la nota (1,0 a 7,0, 60 % de exigencia). Si ya no quedan intentos responde 409. Cambiar los id por los de la prueba real."
+          }
+        },
+        {
+          "name": "Revisar un intento",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/intentos/1?estudianteCodigo={{estudianteCodigo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "intentos",
+                "1"
+              ],
+              "query": [
+                {
+                  "key": "estudianteCodigo",
+                  "value": "{{estudianteCodigo}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mi avance",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/progreso/estudiantes/{{estudianteCodigo}}/avance",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "progreso",
+                "estudiantes",
+                "{{estudianteCodigo}}",
+                "avance"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Admin (UTP)",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenUtp}}",
+            "type": "string"
+          }
+        ]
+      },
+      "description": "admin-service (9099): aprobaciones con historial. Solo UTP.",
+      "item": [
+        {
+          "name": "Aprobar / cambiar estado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/aprobaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "aprobaciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"UNIDAD\",\n  \"referenciaId\": 1,\n  \"estado\": \"Autorizado\",\n  \"observacion\": \"Revisado por UTP\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "tipo: UNIDAD u OBJETIVO. Cambia el estado en contenidos-service y lo deja en el historial."
+          }
+        },
+        {
+          "name": "Historial",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/historial",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "historial"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Historial de una unidad",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/historial?tipo=UNIDAD&referenciaId=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "historial"
+              ],
+              "query": [
+                {
+                  "key": "tipo",
+                  "value": "UNIDAD"
+                },
+                {
+                  "key": "referenciaId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:9090"
+    },
+    {
+      "key": "tokenUtp",
+      "value": ""
+    },
+    {
+      "key": "tokenDocente",
+      "value": ""
+    },
+    {
+      "key": "tokenEstudiante",
+      "value": ""
+    },
+    {
+      "key": "estudianteCodigo",
+      "value": ""
+    },
+    {
+      "key": "curso",
+      "value": ""
+    }
+  ]
+}

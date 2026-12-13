@@ -41,6 +41,10 @@ class AutenticacionDemoTest {
         unmockkAll()
     }
 
+    // El usuario si se pudo entrar; si no, null.
+    private suspend fun entrar(correo: String, clave: String): UsuarioDemo? =
+        (AutenticacionDemo.iniciarSesion(correo, clave) as? ResultadoLogin.Correcto)?.usuario
+
     private fun elTokenTraeElRol(rol: String) {
         every { Base64.decode(any<String>(), any()) } returns
                 """{"sub":"cuenta@mpaz.cl","role":"$rol"}""".toByteArray()
@@ -53,7 +57,7 @@ class AutenticacionDemoTest {
                 LoginRespuesta("ok", "cabecera.carga.firma")
 
         // El correo se limpia: sin espacios y en minúsculas
-        val usuario = AutenticacionDemo.validar("  UTP@Mpaz.cl ", "123456")
+        val usuario = entrar("  UTP@Mpaz.cl ", "123456")
 
         assertEquals(UsuarioDemo("utp@mpaz.cl", "utp@mpaz.cl", RolUsuario.UTP), usuario)
         assertEquals("cabecera.carga.firma", Sesion.token)
@@ -64,7 +68,7 @@ class AutenticacionDemoTest {
         elTokenTraeElRol("DOCENTE")
         coEvery { api.login(any()) } returns LoginRespuesta("ok", "cabecera.carga.firma")
 
-        assertEquals(RolUsuario.DOCENTE, AutenticacionDemo.validar("docente@mpaz.cl", "123456")?.rol)
+        assertEquals(RolUsuario.DOCENTE, entrar("docente@mpaz.cl", "123456")?.rol)
     }
 
     @Test
@@ -73,14 +77,14 @@ class AutenticacionDemoTest {
         elTokenTraeElRol("ESTUDIANTE")
         coEvery { api.login(any()) } returns LoginRespuesta("ok", "cabecera.carga.firma")
 
-        assertEquals(RolUsuario.ALUMNO, AutenticacionDemo.validar("alumno@mpaz.cl", "123456")?.rol)
+        assertEquals(RolUsuario.ALUMNO, entrar("alumno@mpaz.cl", "123456")?.rol)
     }
 
     @Test
     fun validar_conClaveIncorrecta_devuelveNullYNoGuardaToken() = runTest {
         coEvery { api.login(any()) } returns LoginRespuesta("error", null)
 
-        assertNull(AutenticacionDemo.validar("utp@mpaz.cl", "mala"))
+        assertNull(entrar("utp@mpaz.cl", "mala"))
         assertNull(Sesion.token)
     }
 
@@ -88,7 +92,7 @@ class AutenticacionDemoTest {
     fun validar_siElTokenViene_enBlanco_devuelveNull() = runTest {
         coEvery { api.login(any()) } returns LoginRespuesta("ok", "   ")
 
-        assertNull(AutenticacionDemo.validar("utp@mpaz.cl", "123456"))
+        assertNull(entrar("utp@mpaz.cl", "123456"))
         assertNull(Sesion.token)
     }
 
@@ -97,7 +101,7 @@ class AutenticacionDemoTest {
         elTokenTraeElRol("INVITADO")
         coEvery { api.login(any()) } returns LoginRespuesta("ok", "cabecera.carga.firma")
 
-        assertNull(AutenticacionDemo.validar("raro@mpaz.cl", "123456"))
+        assertNull(entrar("raro@mpaz.cl", "123456"))
         assertNull(Sesion.token)
     }
 
@@ -105,7 +109,7 @@ class AutenticacionDemoTest {
     fun validar_sinConexion_devuelveNullYCierraLaSesion() = runTest {
         coEvery { api.login(any()) } throws IOException("sin conexión")
 
-        assertNull(AutenticacionDemo.validar("utp@mpaz.cl", "123456"))
+        assertNull(entrar("utp@mpaz.cl", "123456"))
         assertNull(Sesion.token)
     }
 
@@ -223,5 +227,26 @@ class AutenticacionDemoTest {
         assertNull(SesionGuardada.desdeLista(listOf("beto@mpaz.cl", "Beto", "DIRECTOR", "token")))
         assertNull(SesionGuardada.desdeLista(listOf("beto@mpaz.cl", "Beto", "ALUMNO")))
         assertNull(Sesion.token)
+    }
+
+    // ---------- curso del estudiante (viene en el token) ----------
+
+    @Test
+    fun cursoDelEstudiante_saleDelToken() {
+        every { Base64.decode(any<String>(), any()) } returns
+                """{"sub":"ana@mpaz.cl","role":"ESTUDIANTE","codigo":"EST-005","curso":"2° Básico A"}""".toByteArray()
+        Sesion.token = "cabecera.carga.firma"
+
+        assertEquals("2° Básico A", Sesion.cursoEstudiante)
+        assertEquals("2° Básico A", DatosEstudianteMpaz.CURSO)
+    }
+
+    @Test
+    fun cursoDelEstudiante_sinCursoEnElToken_usaElDePorDefecto() {
+        elTokenTraeElRol("ESTUDIANTE")
+        Sesion.token = "cabecera.carga.firma"
+
+        assertNull(Sesion.cursoEstudiante)
+        assertEquals("2° Básico B", DatosEstudianteMpaz.CURSO)
     }
 }

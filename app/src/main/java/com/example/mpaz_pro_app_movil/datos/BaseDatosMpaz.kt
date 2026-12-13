@@ -7,11 +7,9 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.mpaz_pro_app_movil.datos.dao.AsignacionDao
-import com.example.mpaz_pro_app_movil.datos.dao.ObservacionDao
 import com.example.mpaz_pro_app_movil.datos.dao.PreguntaDao
 import com.example.mpaz_pro_app_movil.datos.dao.UnidadDao
 import com.example.mpaz_pro_app_movil.datos.entidad.AsignacionEntidad
-import com.example.mpaz_pro_app_movil.datos.entidad.ObservacionEntidad
 import com.example.mpaz_pro_app_movil.datos.entidad.PreguntaEntidad
 import com.example.mpaz_pro_app_movil.datos.entidad.UnidadEntidad
 
@@ -28,14 +26,15 @@ import com.example.mpaz_pro_app_movil.datos.entidad.UnidadEntidad
 // Versión 4: se borra la tabla de usuarios. El inicio de sesión lo hace
 //            auth-service (backend), así que el teléfono no guarda cuentas
 //            ni claves.
+// Versión 5: se borra la tabla de observaciones. Las observaciones del
+//            docente se leen y se guardan siempre en progreso-service.
 @Database(
     entities = [
         UnidadEntidad::class,
         PreguntaEntidad::class,
-        AsignacionEntidad::class,
-        ObservacionEntidad::class
+        AsignacionEntidad::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class BaseDatosMpaz : RoomDatabase() {
@@ -43,7 +42,6 @@ abstract class BaseDatosMpaz : RoomDatabase() {
     abstract fun unidadDao(): UnidadDao
     abstract fun preguntaDao(): PreguntaDao
     abstract fun asignacionDao(): AsignacionDao
-    abstract fun observacionDao(): ObservacionDao
 
     companion object {
 
@@ -85,6 +83,13 @@ abstract class BaseDatosMpaz : RoomDatabase() {
             }
         }
 
+        // Versión 4 -> 5: borra la tabla de observaciones, que ya no se usa.
+        private val MIGRACION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS observaciones")
+            }
+        }
+
         @Volatile
         private var instancia: BaseDatosMpaz? = null
 
@@ -96,7 +101,7 @@ abstract class BaseDatosMpaz : RoomDatabase() {
                     BaseDatosMpaz::class.java,
                     "mpaz_pro.db"
                 )
-                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
+                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5)
                     .build()
                     .also { instancia = it }
             }

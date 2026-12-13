@@ -59,13 +59,3 @@ data class Asignacion(
     // Si el estudiante puede revisar sus respuestas después de la prueba.
     val permitirVerRespuestas: Boolean = true
 )
-
-
-// Comentario que el docente deja sobre un estudiante en una unidad.
-data class Observacion(
-    val id: Int,
-    val estudianteId: Int,
-    val unidadId: Int,
-    val texto: String,
-    val fecha: String
-)

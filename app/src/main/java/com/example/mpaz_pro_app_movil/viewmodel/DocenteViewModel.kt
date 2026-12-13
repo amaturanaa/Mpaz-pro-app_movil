@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.example.mpaz_pro_app_movil.datos.model.Asignacion
 import com.example.mpaz_pro_app_movil.datos.repositorio.AlmacenMpaz
-import com.example.mpaz_pro_app_movil.datos.ConfigPruebas
 import com.example.mpaz_pro_app_movil.datos.model.EstadoUnidad
 import com.example.mpaz_pro_app_movil.datos.model.Unidad
 import com.example.mpaz_pro_app_movil.validacion.Fechas
@@ -110,6 +109,10 @@ class DocenteViewModel(application: Application) : AndroidViewModel(application)
         } catch (error: Exception) {
             Log.e("DocenteViewModel", "el backend no aceptó la asignación", error)
             return when {
+                // La unidad no tiene objetivo o prueba en el servidor: no es
+                // un problema de conexión, así que se dice el motivo real.
+                error is IllegalStateException ->
+                    "Esta unidad todavía no tiene preguntas en el servidor. La UTP debe agregarlas antes de asignarla."
                 error is HttpException && error.code() == 409 ->
                     "Esta prueba ya fue asignada a $curso."
                 error is HttpException && error.code() == 400 ->
@@ -118,16 +121,9 @@ class DocenteViewModel(application: Application) : AndroidViewModel(application)
             }
         }
 
+        // La asignación (con sus intentos y si se pueden ver las respuestas)
+        // quedó en progreso-service; aquí se agrega a la lista y a Room.
         AlmacenMpaz.asignaciones.add(creada)
-
-        // Copia local de la configuración de la prueba (intentos y si se pueden
-        // ver las respuestas), para que el teléfono la tenga aunque no haya red.
-        // La fuente oficial es la asignación guardada en progreso-service.
-        ConfigPruebas.guardarMaxIntentos(getApplication(), unidad.id, maxIntentos)
-        ConfigPruebas.guardarPermitirVerRespuestas(getApplication(), unidad.id, permitirVerRespuestas)
-        if (AlmacenMpaz.asignaciones.count { it.unidadId == unidadId } == 1) {
-            ConfigPruebas.reiniciarResultados(getApplication(), unidad.id)
-        }
 
         return if (AlmacenMpaz.guardarAsignaciones(getApplication())) null else mensajeNoGuardo
     }

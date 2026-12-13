@@ -1,6 +1,7 @@
 package com.example.auth.service;
 
 import java.security.SecureRandom;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -17,6 +18,11 @@ public class UserService {
     private static final String CARACTERES_CLAVE = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
     private static final int LARGO_CLAVE_TEMPORAL = 8;
     private final SecureRandom aleatorio = new SecureRandom();
+
+    // Cursos del nivel. El estudiante elige el suyo al registrarse.
+    public static final List<String> CURSOS = List.of("2° Básico A", "2° Básico B");
+    // Curso de las cuentas de estudiante creadas antes de que existiera el campo.
+    public static final String CURSO_POR_DEFECTO = "2° Básico B";
 
     @Autowired
     private UserRepository userRepository;
@@ -41,8 +47,8 @@ public class UserService {
         String hashedInput = hashService.sha1(password);
         if (!hashedInput.equals(user.getPassword())) return null;
 
-        // El token incluye el rol y, si es estudiante, su código.
-        return jwtService.generateToken(correo, user.getRole(), codigoEstudiante(user));
+        // El token incluye el rol y, si es estudiante, su código y su curso.
+        return jwtService.generateToken(correo, user.getRole(), codigoEstudiante(user), cursoEstudiante(user));
     }
 
     // Código del estudiante a partir de su id: id 4 -> "EST-004".
@@ -55,6 +61,14 @@ public class UserService {
         return String.format("EST-%03d", user.getId());
     }
 
+    // Curso del estudiante; si la cuenta es antigua y no tiene, el de por defecto.
+    // Para docentes y UTP no hay curso (null).
+    public static String cursoEstudiante(User user) {
+        if (!"ESTUDIANTE".equals(user.getRole())) return null;
+        String curso = user.getCurso();
+        return (curso == null || curso.isBlank()) ? CURSO_POR_DEFECTO : curso;
+    }
+
     public String getRole(String email) {
         User user = userRepository.findByEmail(email);
         return user == null ? null : user.getRole();
@@ -63,12 +77,13 @@ public class UserService {
     // ---------- REGISTRO ----------
     // El registro público siempre crea estudiantes.
     // Los roles UTP y DOCENTE se crean al iniciar el servicio (DatosIniciales).
-    // 400 si faltan datos, 409 si el correo ya existe.
-    public User register(String email, String password, String nombre) {
+    // 400 si faltan datos o el curso no existe, 409 si el correo ya existe.
+    public User register(String email, String password, String nombre, String curso) {
         String correo = limpiarCorreo(email);
         validarCorreo(correo);
         validarClave(password);
         validarNombre(nombre);
+        validarCurso(curso);
 
         if (userRepository.findByEmail(correo) != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe una cuenta con ese correo.");
@@ -79,6 +94,7 @@ public class UserService {
         user.setPassword(hashService.sha1(password));
         user.setRole("ESTUDIANTE");
         user.setNombre(nombre.trim());
+        user.setCurso(curso);
         return userRepository.save(user);
     }
 
@@ -168,6 +184,13 @@ public class UserService {
         if (nombre == null || nombre.trim().length() < 3 || nombre.trim().length() > 60) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "El nombre debe tener entre 3 y 60 caracteres.");
+        }
+    }
+
+    private void validarCurso(String curso) {
+        if (curso == null || !CURSOS.contains(curso)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Elige tu curso: " + String.join(" o ", CURSOS) + ".");
         }
     }
 

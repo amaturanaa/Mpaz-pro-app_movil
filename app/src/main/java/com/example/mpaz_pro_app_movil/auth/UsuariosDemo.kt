@@ -117,13 +117,6 @@ object AutenticacionDemo {
             ResultadoLogin.ErrorDelServidor
         }
     }
-
-    // Versión corta: el usuario si se pudo entrar; si no, null.
-    suspend fun validar(
-        usuarioIngresado: String,
-        contrasenaIngresada: String
-    ): UsuarioDemo? =
-        (iniciarSesion(usuarioIngresado, contrasenaIngresada) as? ResultadoLogin.Correcto)?.usuario
 }
 
 // SESIÓN GUARDADA
