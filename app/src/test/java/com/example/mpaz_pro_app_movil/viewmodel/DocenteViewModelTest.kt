@@ -1,6 +1,5 @@
 package com.example.mpaz_pro_app_movil.viewmodel
 
-import com.example.mpaz_pro_app_movil.datos.ConfigPruebas
 import com.example.mpaz_pro_app_movil.datos.repositorio.AlmacenMpaz
 import com.example.mpaz_pro_app_movil.red.AsignaturaApi
 import com.example.mpaz_pro_app_movil.red.InformeApi
@@ -9,11 +8,8 @@ import com.example.mpaz_pro_app_movil.red.PruebaApi
 import com.example.mpaz_pro_app_movil.red.asignacionApi
 import com.example.mpaz_pro_app_movil.red.objetivoApi
 import com.example.mpaz_pro_app_movil.red.unidadApi
-import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.every
-import io.mockk.just
-import io.mockk.mockkObject
 import io.mockk.slot
 import io.mockk.verify
 import org.junit.After
@@ -35,11 +31,6 @@ class DocenteViewModelTest {
     @Before
     fun preparar() {
         entorno.iniciar()
-        // Lo que el docente deja en las preferencias de la prueba del estudiante
-        mockkObject(ConfigPruebas)
-        every { ConfigPruebas.guardarMaxIntentos(any(), any(), any()) } just Runs
-        every { ConfigPruebas.guardarPermitirVerRespuestas(any(), any(), any()) } just Runs
-        every { ConfigPruebas.reiniciarResultados(any(), any()) } just Runs
     }
 
     @After
@@ -201,7 +192,7 @@ class DocenteViewModelTest {
     // ---------- asignar: con el servidor ----------
 
     @Test
-    fun asignar_siElServidorLaAcepta_quedaGuardadaYReiniciaLosResultados() {
+    fun asignar_siElServidorLaAcepta_quedaGuardada() {
         servidor()
         val enviada = slot<com.example.mpaz_pro_app_movil.red.AsignacionApi>()
         coEvery { api.crearAsignacion(capture(enviada)) } returns
@@ -215,12 +206,11 @@ class DocenteViewModelTest {
         assertEquals("2099-12-31", enviada.captured.fechaFin)
         assertEquals(1, viewModel.asignacionesDe(1).size)
         assertEquals(7, viewModel.asignacionesDe(1)[0].id)
-        verify(exactly = 1) { ConfigPruebas.guardarMaxIntentos(any(), 1, 2) }
-        verify(exactly = 1) { ConfigPruebas.reiniciarResultados(any(), 1) }
+        assertEquals(2, enviada.captured.maxIntentos)
     }
 
     @Test
-    fun asignar_aUnSegundoCurso_noReiniciaLosResultados() {
+    fun asignar_aUnSegundoCurso_quedanLasDosAsignaciones() {
         servidor(conAsignacion = true)
         coEvery { api.crearAsignacion(any()) } returns
                 asignacionApi(id = 8L, curso = "2° Básico A")
@@ -230,7 +220,6 @@ class DocenteViewModelTest {
 
         assertNull(error)
         assertEquals(2, viewModel.asignacionesDe(1).size)
-        verify(exactly = 0) { ConfigPruebas.reiniciarResultados(any(), any()) }
     }
 
     @Test
@@ -257,13 +246,14 @@ class DocenteViewModelTest {
     }
 
     @Test
-    fun asignar_sinPreguntasEnLaUnidad_noSePuede() {
+    fun asignar_sinPreguntasEnLaUnidad_noSePuedeYDiceElMotivo() {
         servidor()
         coEvery { api.pruebas(10L) } returns emptyList()
         val viewModel = crearViewModel()
 
+        // No es un problema de conexión: se dice el motivo real.
         assertEquals(
-            "No se pudo asignar en el servidor. Revisa la conexión.",
+            "Esta unidad todavía no tiene preguntas en el servidor. La UTP debe agregarlas antes de asignarla.",
             viewModel.asignar(1, "2° Básico B", "01/01/2099", "31/12/2099", 3)
         )
         assertTrue(viewModel.asignaciones.isEmpty())

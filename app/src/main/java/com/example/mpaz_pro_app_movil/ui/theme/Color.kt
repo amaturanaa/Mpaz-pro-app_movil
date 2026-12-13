@@ -6,8 +6,6 @@ import androidx.compose.ui.graphics.Color
 val AzulPrincipal = Color(0xFF3568C9)
 val MoradoPrincipal = Color(0xFF7751B8)
 val VerdePrincipal = Color(0xFF188272)
-val AmarilloPrincipal = Color(0xFFF3B840)
-val RosadoPrincipal = Color(0xFFF08097)
 
 // COLORES CLAROS
 val AzulClaro = Color(0xFF82B5FF)

@@ -6,7 +6,6 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import com.example.mpaz_pro_app_movil.datos.entidad.AsignacionEntidad
-import com.example.mpaz_pro_app_movil.datos.entidad.ObservacionEntidad
 import com.example.mpaz_pro_app_movil.datos.entidad.PreguntaEntidad
 import com.example.mpaz_pro_app_movil.datos.entidad.UnidadEntidad
 
@@ -73,24 +72,3 @@ abstract class AsignacionDao {
         insertar(asignaciones)
     }
 }
-
-@Dao
-abstract class ObservacionDao {
-
-    @Query("SELECT * FROM observaciones ORDER BY id")
-    abstract suspend fun todas(): List<ObservacionEntidad>
-
-    @Query("DELETE FROM observaciones")
-    abstract suspend fun borrarTodas()
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    abstract suspend fun insertar(observaciones: List<ObservacionEntidad>)
-
-    @Transaction
-    open suspend fun reemplazar(observaciones: List<ObservacionEntidad>) {
-        borrarTodas()
-        insertar(observaciones)
-    }
-}
-
-

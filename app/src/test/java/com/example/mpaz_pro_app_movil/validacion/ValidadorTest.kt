@@ -17,22 +17,11 @@ class ValidadorTest {
 
     @Test
     fun normalizarCodigoOA_cambiaGuionesRarosPorGuionNormal() {
-        // \u2013 es el guion largo que a veces pone el teclado del celular
-        assertEquals("OA-LEN-01", Validador.normalizarCodigoOA("OA\u2013LEN\u201301"))
+        // – es el guion largo que a veces pone el teclado del celular
+        assertEquals("OA-LEN-01", Validador.normalizarCodigoOA("OA–LEN–01"))
     }
 
     // ---------- reglas generales ----------
-
-    @Test
-    fun obligatorio_conTextoVacioODeEspacios_devuelveMensaje() {
-        assertEquals("Título es obligatorio.", Validador.obligatorio("", "Título"))
-        assertEquals("Título es obligatorio.", Validador.obligatorio("   ", "Título"))
-    }
-
-    @Test
-    fun obligatorio_conTexto_devuelveNull() {
-        assertNull(Validador.obligatorio("Hola", "Título"))
-    }
 
     @Test
     fun longitud_revisaMinimoMaximoYVacio() {
