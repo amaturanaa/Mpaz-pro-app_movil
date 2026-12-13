@@ -1,9 +1,8 @@
 package com.example.mpaz_pro_app_movil.auth
 
 
-// =============================================
+
 // CUENTAS DE USUARIO (POO)
-// =============================================
 // Cuenta es una clase ABSTRACTA: define lo que toda cuenta tiene
 // (correo, nombre, rol, emoji, descripción y saludo), pero no se puede
 // crear una "Cuenta" a secas. Solo existen sus tres subclases:
@@ -36,9 +35,10 @@ abstract class Cuenta(
         // Crea la subclase que corresponde al rol que manda el backend
         // ("ESTUDIANTE", "DOCENTE" o "UTP"). Si el rol no se reconoce, null.
         // Quien la llama recibe una Cuenta y no necesita saber cuál es.
-        fun desdeBackend(correo: String, nombre: String?, rol: String?): Cuenta? =
+        // curso solo lo usa el alumno.
+        fun desdeBackend(correo: String, nombre: String?, rol: String?, curso: String? = null): Cuenta? =
             when (rol?.trim()?.uppercase()) {
-                "ESTUDIANTE" -> CuentaAlumno(correo, nombre.orEmpty())
+                "ESTUDIANTE" -> CuentaAlumno(correo, nombre.orEmpty(), curso.orEmpty())
                 "DOCENTE" -> CuentaDocente(correo, nombre.orEmpty())
                 "UTP" -> CuentaUtp(correo, nombre.orEmpty())
                 else -> null
@@ -48,13 +48,21 @@ abstract class Cuenta(
 
 
 // ALUMNO: cambia el saludo por uno más cercano, con su primer nombre.
-class CuentaAlumno(correo: String, nombre: String) : Cuenta(correo, nombre) {
+// Además tiene un curso (solo los alumnos lo tienen), que aparece en su
+// descripción.
+class CuentaAlumno(
+    correo: String,
+    nombre: String,
+    val curso: String = ""
+) : Cuenta(correo, nombre) {
 
     override val rol = RolUsuario.ALUMNO
     override val emoji = "🎒"
 
-    override fun descripcion(): String =
-        "Lees y escuchas las explicaciones, y rindes las pruebas de tus unidades."
+    override fun descripcion(): String {
+        val tarea = "Lees y escuchas las explicaciones, y rindes las pruebas de tus unidades."
+        return if (curso.isBlank()) tarea else "Eres de $curso. $tarea"
+    }
 
     // "Beto Pérez" -> "¡Hola, Beto! Sigue aprendiendo ⭐"
     override fun saludo(): String =

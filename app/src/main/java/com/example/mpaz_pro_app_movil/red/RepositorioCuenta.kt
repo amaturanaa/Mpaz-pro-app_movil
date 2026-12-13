@@ -24,13 +24,14 @@ class RepositorioCuenta(
     private val token: () -> String? = { Sesion.token }
 ) {
 
-    // Crea una cuenta de estudiante.
-    suspend fun registrar(correo: String, clave: String, nombre: String) {
+    // Crea una cuenta de estudiante en el curso que eligió.
+    suspend fun registrar(correo: String, clave: String, nombre: String, curso: String) {
         api.registrar(
             RegistroRequest(
                 email = limpiarCorreo(correo),
                 password = clave,
-                nombre = nombre.trim()
+                nombre = nombre.trim(),
+                curso = curso
             )
         )
     }
@@ -77,7 +78,7 @@ class RepositorioCuenta(
     private fun autorizacion(): String = "Bearer ${token() ?: throw SinSesionException()}"
 
     private fun aCuenta(respuesta: PerfilRespuesta): Cuenta =
-        Cuenta.desdeBackend(respuesta.email.orEmpty(), respuesta.nombre, respuesta.role)
+        Cuenta.desdeBackend(respuesta.email.orEmpty(), respuesta.nombre, respuesta.role, respuesta.curso)
             ?: throw IllegalStateException("El servidor envió un rol desconocido")
 
     private fun limpiarCorreo(correo: String) = correo.trim().lowercase()

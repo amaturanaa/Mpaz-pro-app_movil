@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import com.example.mpaz_pro_app_movil.datos.model.Asignacion
-import com.example.mpaz_pro_app_movil.datos.ConfigPruebas
+import com.example.mpaz_pro_app_movil.datos.Cursos
 import com.example.mpaz_pro_app_movil.datos.model.Unidad
 import com.example.mpaz_pro_app_movil.notificaciones.Notificador
 import com.example.mpaz_pro_app_movil.screens.estudiante.iconoDeAsignatura
@@ -231,7 +231,7 @@ fun DocenteScreen(
 
                             1 -> FormularioAsignacion(
                                 unidades = viewModel.unidadesPublicadas,
-                                cursos = ConfigPruebas.cursos,
+                                cursos = Cursos.TODOS,
                                 onAsignar = { unidad, curso, inicio, fin, intentos, notificar, verRespuestas ->
                                     val error = viewModel.asignar(
                                         unidadId = unidad.id,

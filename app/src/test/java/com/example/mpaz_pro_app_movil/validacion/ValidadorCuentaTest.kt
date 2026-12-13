@@ -65,4 +65,14 @@ class ValidadorCuentaTest {
             ValidadorCuenta.claveNueva("123456", "123456")
         )
     }
+
+    // ---------- curso (registro) ----------
+
+    @Test
+    fun curso_debeSerUnoDeLosCursosDelNivel() {
+        assertNull(ValidadorCuenta.curso("2° Básico A"))
+        assertNull(ValidadorCuenta.curso("2° Básico B"))
+        assertEquals("Elige tu curso.", ValidadorCuenta.curso(null))
+        assertEquals("Elige tu curso.", ValidadorCuenta.curso("3° Básico A"))
+    }
 }

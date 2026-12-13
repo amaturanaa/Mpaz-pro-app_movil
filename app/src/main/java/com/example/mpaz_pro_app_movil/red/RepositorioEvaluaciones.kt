@@ -1,17 +1,21 @@
 package com.example.mpaz_pro_app_movil.red
 
-// Datos del estudiante que inició sesión.
-// El CÓDIGO viene en su token (cada cuenta tiene el suyo, ej: EST-004), así
-// sus intentos y notas no se mezclan con los de otro estudiante.
-// Si el token no trae código (por ejemplo, en las pruebas unitarias),
-// se usa el del estudiante de prueba.
-// El CURSO es el mismo para todos: el caso trabaja con un solo curso.
+import com.example.mpaz_pro_app_movil.datos.Cursos
+
+// Datos del estudiante que inició sesión. Los dos vienen en su token:
+//   - CODIGO: cada cuenta tiene el suyo (ej: EST-004), así sus intentos y
+//     notas no se mezclan con los de otro estudiante.
+//   - CURSO: el que eligió al registrarse; solo ve las pruebas de ese curso.
+// Si el token no los trae (por ejemplo, en las pruebas unitarias), se usan
+// los del estudiante de prueba.
 object DatosEstudianteMpaz {
     const val CODIGO_DE_PRUEBA = "EST-2B-001"
-    const val CURSO = "2° Básico B"
 
     val CODIGO: String
         get() = Sesion.codigoEstudiante ?: CODIGO_DE_PRUEBA
+
+    val CURSO: String
+        get() = Sesion.cursoEstudiante ?: Cursos.POR_DEFECTO
 }
 
 // Lo que el estudiante ve al rendir: sin la alternativa correcta.
@@ -76,4 +80,3 @@ class RepositorioEvaluaciones(private val api: ApiMpaz = RedMpaz.api) {
         )
     }
 }
-

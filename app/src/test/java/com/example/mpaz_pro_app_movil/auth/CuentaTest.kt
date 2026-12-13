@@ -93,4 +93,20 @@ class CuentaTest {
         val cuenta = CuentaAlumno("estudiante@mpaz.cl", "   ")
         assertEquals("¡Hola, estudiante! Sigue aprendiendo ⭐", cuenta.saludo())
     }
+
+    // ---------- Curso del alumno ----------
+
+    @Test
+    fun `el alumno trae su curso y aparece en su descripcion`() {
+        val cuenta = Cuenta.desdeBackend("ana@mpaz.cl", "Ana", "ESTUDIANTE", "2° Básico A")
+
+        assertEquals("2° Básico A", (cuenta as CuentaAlumno).curso)
+        assertTrue(cuenta.descripcion().startsWith("Eres de 2° Básico A."))
+    }
+
+    @Test
+    fun `sin curso la descripcion del alumno no lo menciona`() {
+        val cuenta = CuentaAlumno("ana@mpaz.cl", "Ana")
+        assertTrue(cuenta.descripcion().startsWith("Lees y escuchas"))
+    }
 }

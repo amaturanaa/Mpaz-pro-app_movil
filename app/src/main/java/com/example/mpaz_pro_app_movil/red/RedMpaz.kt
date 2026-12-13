@@ -20,14 +20,19 @@ data class LoginRequest(val email: String, val password: String)
 data class LoginRespuesta(val status: String?, val token: String?)
 
 // ---- NUEVO: registro y recuperar contraseña (auth-service) ----
-data class RegistroRequest(val email: String, val password: String, val nombre: String)
+data class RegistroRequest(val email: String, val password: String, val nombre: String, val curso: String)
 data class RecuperarRequest(val email: String)
 data class MensajeRespuesta(val message: String?)
 data class RecuperarRespuesta(val message: String?, val claveTemporal: String?)
 
 // ---- NUEVO: Mi perfil (auth-service) ----
-// Lo que devuelven GET y PUT /auth/perfil.
-data class PerfilRespuesta(val email: String?, val nombre: String?, val role: String?)
+// Lo que devuelven GET y PUT /auth/perfil. curso solo viene en estudiantes.
+data class PerfilRespuesta(
+    val email: String?,
+    val nombre: String?,
+    val role: String?,
+    val curso: String? = null
+)
 
 // Lo que se envía en PUT /auth/perfil. Si claveNueva es null, Gson no la
 // envía y el backend no toca la contraseña.
@@ -107,8 +112,10 @@ object Sesion {
     // El rol y el correo vienen dentro del token (UTP, DOCENTE, ESTUDIANTE)
     val rol: String? get() = token?.let { leerCampo(it, "role") }
     val email: String? get() = token?.let { leerCampo(it, "sub") }
-    // Solo las cuentas de estudiante traen su código (ej: EST-004).
+    // Solo las cuentas de estudiante traen su código (ej: EST-004)
+    // y su curso (ej: 2° Básico A).
     val codigoEstudiante: String? get() = token?.let { leerCampo(it, "codigo") }
+    val cursoEstudiante: String? get() = token?.let { leerCampo(it, "curso") }
 
     fun cerrar() {
         token = null
@@ -207,12 +214,6 @@ interface ApiMpaz {
 
     @POST("preguntas")
     suspend fun crearPregunta(@Body pregunta: PreguntaRequestApi): PreguntaConAlternativasApi
-
-    @PUT("preguntas/{id}")
-    suspend fun actualizarPregunta(
-        @Path("id") id: Long,
-        @Body pregunta: PreguntaRequestApi
-    ): PreguntaConAlternativasApi
 
     @DELETE("preguntas/{id}")
     suspend fun eliminarPregunta(@Path("id") id: Long)

@@ -25,6 +25,7 @@ import java.io.IOException
 
 data class EstadoRegistro(
     val nombre: String = "",
+    val curso: String? = null,
     val correo: String = "",
     val clave: String = "",
     val confirmacion: String = "",
@@ -34,6 +35,7 @@ data class EstadoRegistro(
     val mensajeError: String? = null
 ) {
     val errorNombre get() = if (intentado) ValidadorCuenta.nombre(nombre) else null
+    val errorCurso get() = if (intentado) ValidadorCuenta.curso(curso) else null
     val errorCorreo get() = if (intentado) ValidadorCuenta.correo(correo) else null
     val errorClave get() = if (intentado) ValidadorCuenta.clave(clave) else null
     val errorConfirmacion get() =
@@ -41,6 +43,7 @@ data class EstadoRegistro(
 
     val esValido: Boolean
         get() = ValidadorCuenta.nombre(nombre) == null &&
+                ValidadorCuenta.curso(curso) == null &&
                 ValidadorCuenta.correo(correo) == null &&
                 ValidadorCuenta.clave(clave) == null &&
                 ValidadorCuenta.confirmacion(clave, confirmacion) == null
@@ -136,7 +139,7 @@ class CuentaViewModel(
         _registro.update { it.copy(enviando = true) }
         viewModelScope.launch {
             try {
-                repositorio.registrar(actual.correo, actual.clave, actual.nombre)
+                repositorio.registrar(actual.correo, actual.clave, actual.nombre, actual.curso.orEmpty())
                 _registro.update { it.copy(enviando = false, registrado = true) }
             } catch (error: Exception) {
                 Log.e(ETIQUETA, "registrar", error)

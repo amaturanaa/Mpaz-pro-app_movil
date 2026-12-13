@@ -43,7 +43,13 @@ class CuentaViewModelTest {
 
     private fun llenarRegistroValido() {
         viewModel.editarRegistro {
-            it.copy(nombre = "Ana", correo = "ana@mpaz.cl", clave = "123456", confirmacion = "123456")
+            it.copy(
+                nombre = "Ana",
+                curso = "2° Básico A",
+                correo = "ana@mpaz.cl",
+                clave = "123456",
+                confirmacion = "123456"
+            )
         }
     }
 
@@ -55,16 +61,18 @@ class CuentaViewModelTest {
 
         val estado = viewModel.registro.value
         assertEquals("El nombre es obligatorio.", estado.errorNombre)
+        assertEquals("Elige tu curso.", estado.errorCurso)
         assertEquals("El correo es obligatorio.", estado.errorCorreo)
         assertEquals("La contraseña es obligatoria.", estado.errorClave)
         assertEquals("Repite la contraseña.", estado.errorConfirmacion)
-        coVerify(exactly = 0) { repositorio.registrar(any(), any(), any()) }
+        coVerify(exactly = 0) { repositorio.registrar(any(), any(), any(), any()) }
     }
 
     @Test
     fun registrar_antesDeIntentar_noMuestraErrores() {
         val estado = viewModel.registro.value
         assertNull(estado.errorNombre)
+        assertNull(estado.errorCurso)
         assertNull(estado.errorCorreo)
         assertNull(estado.errorClave)
         assertNull(estado.errorConfirmacion)
@@ -72,18 +80,31 @@ class CuentaViewModelTest {
 
     @Test
     fun registrar_conDatosValidos_creaLaCuenta() {
-        coEvery { repositorio.registrar("ana@mpaz.cl", "123456", "Ana") } returns Unit
+        coEvery { repositorio.registrar("ana@mpaz.cl", "123456", "Ana", "2° Básico A") } returns Unit
         llenarRegistroValido()
 
         viewModel.registrar()
 
         assertTrue(viewModel.registro.value.registrado)
         assertFalse(viewModel.registro.value.enviando)
+        // Se envía el curso que eligió
+        coVerify(exactly = 1) { repositorio.registrar("ana@mpaz.cl", "123456", "Ana", "2° Básico A") }
+    }
+
+    @Test
+    fun registrar_sinElegirCurso_noLlamaAlServidor() {
+        llenarRegistroValido()
+        viewModel.editarRegistro { it.copy(curso = null) }
+
+        viewModel.registrar()
+
+        assertEquals("Elige tu curso.", viewModel.registro.value.errorCurso)
+        coVerify(exactly = 0) { repositorio.registrar(any(), any(), any(), any()) }
     }
 
     @Test
     fun registrar_correoRepetido409_muestraMensajeClaro() {
-        coEvery { repositorio.registrar(any(), any(), any()) } throws errorHttp(409)
+        coEvery { repositorio.registrar(any(), any(), any(), any()) } throws errorHttp(409)
         llenarRegistroValido()
 
         viewModel.registrar()
@@ -94,7 +115,7 @@ class CuentaViewModelTest {
 
     @Test
     fun registrar_sinConexion_avisaQueRevisenElBackend() {
-        coEvery { repositorio.registrar(any(), any(), any()) } throws IOException("sin red")
+        coEvery { repositorio.registrar(any(), any(), any(), any()) } throws IOException("sin red")
         llenarRegistroValido()
 
         viewModel.registrar()
@@ -107,7 +128,7 @@ class CuentaViewModelTest {
 
     @Test
     fun editarRegistro_borraElMensajeDeErrorAnterior() {
-        coEvery { repositorio.registrar(any(), any(), any()) } throws errorHttp(409)
+        coEvery { repositorio.registrar(any(), any(), any(), any()) } throws errorHttp(409)
         llenarRegistroValido()
         viewModel.registrar()
 

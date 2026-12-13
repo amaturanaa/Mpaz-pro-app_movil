@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mpaz_pro_app_movil.components.CampoValidado
 import com.example.mpaz_pro_app_movil.components.MensajeError
+import com.example.mpaz_pro_app_movil.datos.Cursos
 import com.example.mpaz_pro_app_movil.validacion.ValidadorCuenta
 import com.example.mpaz_pro_app_movil.viewmodel.CuentaViewModel
 
@@ -118,6 +121,21 @@ fun RegistroScreen(
                             error = estado.errorNombre,
                             correcto = ValidadorCuenta.nombre(estado.nombre) == null
                         )
+
+                        // Curso: el estudiante elige el suyo. Así solo ve
+                        // las pruebas que el docente asignó a ese curso.
+                        Text(text = "Curso", style = MaterialTheme.typography.labelLarge)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Cursos.TODOS.forEach { curso ->
+                                FilterChip(
+                                    selected = estado.curso == curso,
+                                    onClick = { viewModel.editarRegistro { it.copy(curso = curso) } },
+                                    label = { Text(curso) }
+                                )
+                            }
+                        }
+                        MensajeError(estado.errorCurso)
+
                         CampoValidado(
                             valor = estado.correo,
                             alCambiar = { texto -> viewModel.editarRegistro { it.copy(correo = texto) } },
