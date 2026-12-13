@@ -6,10 +6,12 @@ import org.springframework.stereotype.Component;
 import com.example.auth.model.User;
 import com.example.auth.repository.UserRepository;
 import com.example.auth.service.HashService;
+import com.example.auth.service.UserService;
 
 /**
  * Crea al iniciar el servicio los usuarios de prueba (FICTICIOS) de cada perfil.
  * Si ya existen pero no tienen nombre, solo les completa el nombre. No cambia la contraseña.
+ * Las cuentas de estudiante que no tienen curso quedan en el curso por defecto (2° Básico B).
  */
 @Component
 public class DatosIniciales implements CommandLineRunner {
@@ -27,6 +29,18 @@ public class DatosIniciales implements CommandLineRunner {
         crearSiNoExiste("utp@mpaz.cl", "UTP", "Jefatura UTP");
         crearSiNoExiste("docente@mpaz.cl", "DOCENTE", "Docente 2.º B");
         crearSiNoExiste("estudiante@mpaz.cl", "ESTUDIANTE", "Juan Pérez");
+        completarCursos();
+    }
+
+    // Estudiantes creados antes de que existiera el curso: quedan en 2° Básico B.
+    private void completarCursos() {
+        for (User user : userRepository.findAll()) {
+            if ("ESTUDIANTE".equals(user.getRole())
+                    && (user.getCurso() == null || user.getCurso().isBlank())) {
+                user.setCurso(UserService.CURSO_POR_DEFECTO);
+                userRepository.save(user);
+            }
+        }
     }
 
     private void crearSiNoExiste(String email, String rol, String nombre) {

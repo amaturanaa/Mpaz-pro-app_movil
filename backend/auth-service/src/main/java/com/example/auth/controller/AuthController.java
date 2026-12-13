@@ -48,10 +48,12 @@ public class AuthController {
         return ResponseEntity.ok(resp);
     }
 
-    // POST /auth/register  {email, password, nombre} -> 201 {message}
+    // POST /auth/register  {email, password, nombre, curso} -> 201 {message}
+    // curso: "2° Básico A" o "2° Básico B"
     @PostMapping("/register")
     public ResponseEntity<Map<String, String>> register(@RequestBody Map<String, String> request) {
-        userService.register(request.get("email"), request.get("password"), request.get("nombre"));
+        userService.register(request.get("email"), request.get("password"),
+                request.get("nombre"), request.get("curso"));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(Map.of("message", "Usuario creado exitosamente!"));
     }
@@ -66,7 +68,7 @@ public class AuthController {
         return resp;
     }
 
-    // GET /auth/perfil  (Authorization: Bearer <token>) -> 200 {email, nombre, role}
+    // GET /auth/perfil  (Authorization: Bearer <token>) -> 200 {email, nombre, role, curso}
     // Sin token válido -> 401 {message}
     @GetMapping("/perfil")
     public PerfilRespuesta perfil(
@@ -75,7 +77,7 @@ public class AuthController {
     }
 
     // PUT /auth/perfil  (Authorization: Bearer <token>)
-    // body: {nombre, claveActual?, claveNueva?} -> 200 {email, nombre, role}
+    // body: {nombre, claveActual?, claveNueva?} -> 200 {email, nombre, role, curso}
     // Clave actual incorrecta -> 401; datos inválidos -> 400
     @PutMapping("/perfil")
     public PerfilRespuesta actualizarPerfil(
