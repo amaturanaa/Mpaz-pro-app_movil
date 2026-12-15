@@ -65,7 +65,7 @@ se revisan en el API Gateway con el rol que viene dentro del token JWT (ver
 - Decide si el estudiante puede revisar sus respuestas al terminar la prueba.
 - Decide si se avisa o no al curso. Cuando se avisa, se envía una notificación.
 - Revisa el informe de intentos y notas por estudiante, visible solo para este
-  perfil.
+  perfil, y lo descarga en PDF para compartirlo.
 - Registra observaciones pedagógicas: elige la unidad y la app muestra solo a
   los estudiantes que rindieron esa prueba.
 
@@ -143,7 +143,9 @@ Para que el login funcione, el backend debe estar corriendo (ver
 - **Pruebas por unidad** generadas con las preguntas de la UTP, con intentos
   limitados, nota en escala chilena y revisión de respuestas. Una prueba fuera
   de sus fechas aparece como "No disponible" y no se abre.
-- **Informe pedagógico** y observaciones reservados al perfil docente.
+- **Informe pedagógico** y observaciones reservados al perfil docente. El
+  informe se puede **descargar en PDF** y compartir (correo, WhatsApp, Drive);
+  lleva solo códigos de estudiante.
 - **API externa (Wikipedia)**: tarjeta "Conectando aprendo" en el perfil del
   estudiante.
 - **Persistencia local con Room**: lo que llega del servidor se guarda en el
@@ -156,7 +158,7 @@ Para que el login funcione, el backend debe estar corriendo (ver
   y en la barra de progreso de la actividad con cámara.
 - **Recursos nativos** del dispositivo (ver más abajo).
 - **Programación orientada a objetos** (ver más abajo).
-- **Pruebas unitarias** de la lógica: 246 pruebas, 96 % de cobertura.
+- **Pruebas unitarias** de la lógica: 255 pruebas, 96 % de cobertura.
 - **Colección de Postman** con todos los endpoints del backend (ver
   [Probar la API con Postman](#probar-la-api-con-postman)).
 
@@ -227,6 +229,7 @@ una subclase por perfil (`app/.../auth/Cuenta.kt`):
 | Notificaciones | Avisa cuando el docente asigna una unidad a un curso. |
 | Texto a voz | Lee en voz alta las explicaciones y los ejemplos al estudiante, tanto de las asignaturas como de las unidades publicadas por la UTP. |
 | Cámara | En la actividad de animales de Ciencias Naturales, el estudiante toma fotografías con la app de cámara del teléfono. |
+| Compartir archivos | El docente comparte el informe en PDF con otras apps (correo, WhatsApp, Drive) mediante `FileProvider`, sin pedir permisos. |
 
 Las notificaciones solicitan permiso en Android 13 o superior. Si el permiso se
 niega, la aplicación sigue funcionando sin ese aviso. La cámara se abre con la
@@ -465,6 +468,7 @@ app/src/main/java/com/example/mpaz_pro_app_movil/
 │   ├── entidad/        Tablas de Room
 │   ├── model/          Modelos que usa la interfaz
 │   └── repositorio/    Almacén compartido de listas y repositorio local
+├── informes/           Dibuja el informe del docente en PDF (GeneradorPdfInforme)
 ├── notificaciones/     Aviso al asignar una unidad
 ├── pruebas/            Prueba de cada unidad (se arma con las preguntas de la UTP) y su pantalla compartida
 ├── red/                Retrofit, sesión con el token y repositorios del backend y de Wikipedia
@@ -496,7 +500,7 @@ Pantalla  →  ViewModel  →  Repositorio (red)  →  Retrofit  →  API Gatewa
 ## Pruebas unitarias
 
 La lógica de la aplicación se prueba con **JUnit 4** y **MockK** (para simular
-el servidor), con corrutinas de prueba. Hay **246 pruebas** en `app/src/test/`,
+el servidor), con corrutinas de prueba. Hay **255 pruebas** en `app/src/test/`,
 todas pasando, que cubren:
 
 - los ViewModels de UTP, Docente, Estudiante, Cuenta y Conocimiento;
@@ -505,7 +509,8 @@ todas pasando, que cubren:
 - la clase `Cuenta` y sus subclases;
 - los validadores de formularios y de cuenta (incluido el curso), el manejo de
   fechas, el formato y el promedio de las notas y los estados de las unidades;
-- el inicio de sesión, el código y el curso del estudiante y la sesión guardada.
+- el inicio de sesión, el código y el curso del estudiante y la sesión guardada;
+- el texto y el resumen del informe en PDF (promedios y porcentaje de logro).
 
 Ejecutar las pruebas desde la carpeta del proyecto:
 
@@ -529,13 +534,13 @@ El reporte queda en `app/build/reports/jacoco/jacocoReporteLogica/html/index.htm
 
 | Paquete | Instrucciones cubiertas | Ramas cubiertas |
 |---|---|---|
-| `viewmodel` | 94 % | 81 % |
+| `viewmodel` | 95 % | 81 % |
 | `red` (repositorios) | 97 % | 75 % |
-| `datos.model` | 90 % | 100 % |
+| `datos.model` | 97 % | 100 % |
 | `auth` | 96 % | 83 % |
 | `validacion` | 100 % | 99 % |
 | `datos` (notas) | 100 % | 100 % |
-| **Total** | **96 %** | **82 %** |
+| **Total** | **96 %** | **83 %** |
 
 ![Reporte de cobertura de JaCoCo](docs/cobertura.png)
 
@@ -616,8 +621,9 @@ comprobar la firma:
    asignada aparece dentro de su asignatura, con su explicación y el botón para
    escucharla. Su prueba aparece en la pestaña **Pruebas**. Rendirla y revisar
    la nota en **Avance**. Probar también la tarjeta "Conectando aprendo".
-4. Volver como **Docente**, revisar el informe y dejar una observación al
-   estudiante que rindió la prueba.
+4. Volver como **Docente**, revisar el informe, descargarlo en PDF con
+   **Descargar informe en PDF** y dejar una observación al estudiante que
+   rindió la prueba.
 5. Cerrar sesión y **crear una cuenta** eligiendo **2° Básico A**: esa cuenta no
    ve la prueba asignada a 2° Básico B, y en **Mi perfil** aparece su curso.
    Probar también **¿Olvidaste tu contraseña?** y cambiar el nombre.
