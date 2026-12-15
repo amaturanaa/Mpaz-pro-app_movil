@@ -88,9 +88,10 @@ fun InformeDocente(
     )
 
     // ---------- Informe en PDF ----------
-    // TextoInforme arma el contenido (lógica, con pruebas unitarias) y
-    // GeneradorPdfInforme lo dibuja en un PDF. Se comparte con un intent
-    // implícito (ACTION_SEND) y FileProvider: no necesita permisos.
+    // TextoInforme calcula el resumen y el logro (lógica, con pruebas
+    // unitarias) y GeneradorPdfInforme dibuja el PDF con colores por
+    // asignatura. Se comparte con un intent implícito (ACTION_SEND) y
+    // FileProvider: no necesita permisos.
     // Solo lleva códigos de estudiante, nunca nombres.
     val contexto = LocalContext.current
 
@@ -98,10 +99,10 @@ fun InformeDocente(
         onClick = {
             try {
                 val fecha = Fechas.hoyVisible()
-                val texto = TextoInforme.armar(informes, fecha)
                 val archivo = GeneradorPdfInforme.crear(
                     context = contexto,
-                    texto = texto,
+                    informes = informes,
+                    fechaEmision = fecha,
                     nombreArchivo = "Informe_MPAZ_${fecha.replace("/", "-")}.pdf"
                 )
                 val uri = FileProvider.getUriForFile(
@@ -113,6 +114,8 @@ fun InformeDocente(
                     type = "application/pdf"
                     putExtra(Intent.EXTRA_SUBJECT, "Informe pedagógico MPAZ PRO 2.º")
                     putExtra(Intent.EXTRA_STREAM, uri)
+                    // Resumen en texto: lo usan como mensaje el correo y WhatsApp.
+                    putExtra(Intent.EXTRA_TEXT, TextoInforme.armar(informes, fecha))
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 contexto.startActivity(Intent.createChooser(envio, "Compartir informe PDF"))
