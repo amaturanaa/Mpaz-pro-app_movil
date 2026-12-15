@@ -465,6 +465,7 @@ app/src/main/java/com/example/mpaz_pro_app_movil/
 │   ├── entidad/        Tablas de Room
 │   ├── model/          Modelos que usa la interfaz
 │   └── repositorio/    Almacén compartido de listas y repositorio local
+├── informes/           Generación de informes
 ├── notificaciones/     Aviso al asignar una unidad
 ├── pruebas/            Prueba de cada unidad (se arma con las preguntas de la UTP) y su pantalla compartida
 ├── red/                Retrofit, sesión con el token y repositorios del backend y de Wikipedia
