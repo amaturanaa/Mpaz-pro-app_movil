@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <!--
-    Configura la carpeta privada donde
-    MPAZ PRO guardará las fotos de animales.
+    Carpetas privadas que MPAZ PRO comparte con otras apps
+    mediante FileProvider (sin pedir permisos de almacenamiento).
 -->
 
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
@@ -19,5 +19,13 @@
         name="imagenes_animales"
         path="fotos_animales_ciencias/" />
 
-</paths>
+    <!--
+        cache-path: informes PDF del docente. Son archivos temporales
+        (se vuelven a generar cada vez que se comparte), por eso van
+        en la caché. Debe coincidir con GeneradorPdfInforme.kt.
+    -->
+    <cache-path
+        name="informes_pdf"
+        path="informes/" />
 
+</paths>

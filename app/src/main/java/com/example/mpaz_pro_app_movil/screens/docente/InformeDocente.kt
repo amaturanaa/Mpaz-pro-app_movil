@@ -1,16 +1,21 @@
 package com.example.mpaz_pro_app_movil.screens.docente
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,11 +24,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import com.example.mpaz_pro_app_movil.components.CampoValidado
 import com.example.mpaz_pro_app_movil.components.MensajeError
 import com.example.mpaz_pro_app_movil.datos.Calificacion
 import com.example.mpaz_pro_app_movil.datos.model.Unidad
+import com.example.mpaz_pro_app_movil.informes.GeneradorPdfInforme
 import com.example.mpaz_pro_app_movil.red.ObservacionDocente
 import com.example.mpaz_pro_app_movil.ui.theme.AzulPrincipal
 import com.example.mpaz_pro_app_movil.ui.theme.FondoTarjetas
@@ -33,6 +41,7 @@ import com.example.mpaz_pro_app_movil.ui.theme.VerdePrincipal
 import com.example.mpaz_pro_app_movil.validacion.Fechas
 import com.example.mpaz_pro_app_movil.validacion.Validador
 import com.example.mpaz_pro_app_movil.viewmodel.InformeUnidad
+import com.example.mpaz_pro_app_movil.viewmodel.TextoInforme
 
 
 // INFORMES DEL DOCENTE
@@ -77,6 +86,46 @@ fun InformeDocente(
         style = MaterialTheme.typography.titleMedium,
         color = TextoPrincipal
     )
+
+    // ---------- Informe en PDF ----------
+    // TextoInforme arma el contenido (lógica, con pruebas unitarias) y
+    // GeneradorPdfInforme lo dibuja en un PDF. Se comparte con un intent
+    // implícito (ACTION_SEND) y FileProvider: no necesita permisos.
+    // Solo lleva códigos de estudiante, nunca nombres.
+    val contexto = LocalContext.current
+
+    Button(
+        onClick = {
+            try {
+                val fecha = Fechas.hoyVisible()
+                val texto = TextoInforme.armar(informes, fecha)
+                val archivo = GeneradorPdfInforme.crear(
+                    context = contexto,
+                    texto = texto,
+                    nombreArchivo = "Informe_MPAZ_${fecha.replace("/", "-")}.pdf"
+                )
+                val uri = FileProvider.getUriForFile(
+                    contexto,
+                    "${contexto.packageName}.animalfileprovider",
+                    archivo
+                )
+                val envio = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/pdf"
+                    putExtra(Intent.EXTRA_SUBJECT, "Informe pedagógico MPAZ PRO 2.º")
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                contexto.startActivity(Intent.createChooser(envio, "Compartir informe PDF"))
+            } catch (e: Exception) {
+                onAvisar("No se pudo crear el PDF del informe.")
+            }
+        },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Icon(Icons.Filled.Share, contentDescription = null)
+        Spacer(Modifier.width(8.dp))
+        Text("Descargar informe en PDF")
+    }
 
     informes.forEach { informe ->
         TarjetaInforme(informe)
